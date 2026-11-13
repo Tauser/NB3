@@ -77,15 +77,16 @@
 #define SERVO_TILT_SIGN   1
 
 // JD9853 2.01" 240x296 on SPI2. CS/MOSI/CLK are the SPI2 IOMUX pins, so the
-// clock can go past the 40 MHz limit of the GPIO matrix; 40 MHz until the
-// pan-tilt cable is validated at higher rates.
+// clock can go past the 40 MHz limit of the GPIO matrix. 80 MHz is clean on
+// the bench wiring and saves CPU per frame; drop to 60 MHz if the pan-tilt
+// cable shows wrong pixels at the extremes.
 #define DISPLAY_SPI_HOST    SPI2_HOST
 #define DISPLAY_CS_PIN      GPIO_NUM_10
 #define DISPLAY_MOSI_PIN    GPIO_NUM_11
 #define DISPLAY_CLK_PIN     GPIO_NUM_12
 #define DISPLAY_DC_PIN      GPIO_NUM_14
 #define DISPLAY_RST_PIN     GPIO_NUM_13
-#define DISPLAY_PCLK_HZ     (40 * 1000 * 1000)
+#define DISPLAY_PCLK_HZ     (80 * 1000 * 1000)
 #define DISPLAY_SPI_MODE    0
 #define DISPLAY_BACKLIGHT_PIN           GPIO_NUM_9
 #define DISPLAY_BACKLIGHT_OUTPUT_INVERT false

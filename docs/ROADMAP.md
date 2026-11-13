@@ -758,10 +758,10 @@ trilho lógico) e ids conhecidos.
   lixo, texto legível. Init de fábrica do JD9853 por cima do painel ST7789 do
   IDF, sem o `esp_lcd_panel_init`; RES no 13, BLK no 9 em PWM (backlight do
   xiaozhi, brilho salvo). Não tem touch. Falta:
-  - **SPI a 80 MHz:** CS/MOSI/CLK são os pinos IOMUX do SPI2, então o ESP
-    aguenta; testar com padrão de teste e medir fps e CPU da face a 40 e 80
-    MHz, e fixar a velocidade só com o cabo definitivo do pan-tilt, movendo
-    a cabeça pelos extremos (60 MHz é o meio-termo).
+  - **SPI a 80 MHz:** [x] na bancada em 13/11, imagem limpa. Com o robô
+    parado o fps não muda (~21-22, o limite é o desenho), e o LVGL cai de
+    ~18% para ~14% de CPU. Falta repetir com o cabo definitivo do pan-tilt,
+    movendo a cabeça pelos extremos (60 MHz é o meio-termo se falhar).
   - **Borda assimétrica:** em TFT o chip fica no vidro, e por isso um dos
     lados curtos é sempre mais largo. O vidro preto é simétrico; como a face
     tem fundo preto, a carcaça centraliza no vidro e o firmware desloca a
