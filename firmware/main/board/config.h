@@ -76,24 +76,32 @@
 #define SERVO_PAN_SIGN    1
 #define SERVO_TILT_SIGN   1
 
-// ST7789 2" on SPI2; RST and backlight are hardwired, reset is SWRESET.
+// JD9853 2.01" 240x296 on SPI2. CS/MOSI/CLK are the SPI2 IOMUX pins, so the
+// clock can go past the 40 MHz limit of the GPIO matrix; 40 MHz until the
+// pan-tilt cable is validated at higher rates.
 #define DISPLAY_SPI_HOST    SPI2_HOST
 #define DISPLAY_CS_PIN      GPIO_NUM_10
 #define DISPLAY_MOSI_PIN    GPIO_NUM_11
 #define DISPLAY_CLK_PIN     GPIO_NUM_12
 #define DISPLAY_DC_PIN      GPIO_NUM_14
-#define DISPLAY_RST_PIN     GPIO_NUM_NC
+#define DISPLAY_RST_PIN     GPIO_NUM_13
 #define DISPLAY_PCLK_HZ     (40 * 1000 * 1000)
 #define DISPLAY_SPI_MODE    0
+#define DISPLAY_BACKLIGHT_PIN           GPIO_NUM_9
+#define DISPLAY_BACKLIGHT_OUTPUT_INVERT false
 
-// Landscape: the panel is 240x320 native, rotated by swap + mirror.
-#define DISPLAY_WIDTH        320
+// Landscape: the panel is 240x296 native, rotated by swap + mirror.
+#define DISPLAY_WIDTH        296
 #define DISPLAY_HEIGHT       240
 #define DISPLAY_SWAP_XY      true
 #define DISPLAY_MIRROR_X     true
 #define DISPLAY_MIRROR_Y     false
-#define DISPLAY_INVERT_COLOR true
+#define DISPLAY_INVERT_COLOR false
 #define DISPLAY_RGB_ORDER    LCD_RGB_ELEMENT_ORDER_RGB
+// The controller RAM is 240x320; with this rotation the 296 visible lines
+// start at the first one, so there is no window shift.
+#define DISPLAY_GAP_X        0
+#define DISPLAY_GAP_Y        0
 #define DISPLAY_OFFSET_X     0
 #define DISPLAY_OFFSET_Y     0
 

@@ -4,6 +4,8 @@
 #include "application.h"
 #include "button.h"
 #include "config.h"
+#include "jd9853_init.h"
+#include "backlight.h"
 #include "led/single_led.h"
 #include "behavior/arc_modifier.h"
 #include "behavior/head_behavior.h"
@@ -386,8 +388,19 @@ private:
         panel_config.bits_per_pixel = 16;
         ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(panel_io, &panel_config, &panel));
 
+        // esp_lcd_panel_init is skipped: it sends ST7789-only registers
+        // (RAMCTRL 0xB0) that mean something else on the JD9853. The vendor
+        // table does sleep-out and pixel format; MADCTL comes from the
+        // swap/mirror calls below.
         ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
-        ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
+        vTaskDelay(pdMS_TO_TICKS(120));
+        for (const auto& c : kJd9853Init) {
+            ESP_ERROR_CHECK(esp_lcd_panel_io_tx_param(panel_io, c.cmd, c.len ? c.data : nullptr, c.len));
+            if (c.delay_ms) {
+                vTaskDelay(pdMS_TO_TICKS(c.delay_ms));
+            }
+        }
+        ESP_ERROR_CHECK(esp_lcd_panel_set_gap(panel, DISPLAY_GAP_X, DISPLAY_GAP_Y));
         ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel, DISPLAY_INVERT_COLOR));
         ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY));
         ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y));
@@ -433,6 +446,7 @@ public:
         ESP_LOGI(TAG, "last reset: %s", ResetReasonName(esp_reset_reason()));
         InitializeSpi();
         InitializeDisplay();
+        GetBacklight()->RestoreBrightness();
         InitializeButtons();
         static InitiativeModifier initiative(arbiter_, behavior_, personality_);
         // Before the card listener: the memory hands its habits over once loaded.
@@ -502,6 +516,11 @@ public:
 
     Display* GetDisplay() override {
         return display_;
+    }
+
+    Backlight* GetBacklight() override {
+        static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN, DISPLAY_BACKLIGHT_OUTPUT_INVERT);
+        return &backlight;
     }
 };
 

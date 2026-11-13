@@ -4,7 +4,10 @@ Etapas, prova de sucesso de cada uma e onde o projeto está. Atualizado a cada
 entrega; a fonte da verdade do código é o git (`git log`), aqui fica o
 andamento em linguagem de produto.
 
-**Atualizado em:** 2026-11-04 — revisão da face e do comportamento (D-023)
+**Atualizado em:** 2026-11-13 — tela nova JD9853 2,01" na placa (D-028);
+chegaram também o mic ICS-43434 e o IMU BMI270, ainda não ligados.
+
+**Antes, em 2026-11-04:** revisão da face e do comportamento (D-023)
 entregue: etapas 0 a 5 no código e na placa, etapa 6 fechada com ressalvas
 (abaixo). O áudio e o corte de fala seguem parados até a troca do mic.
 
@@ -750,7 +753,26 @@ trilho lógico) e ids conhecidos.
   primeiro, no outro slot (L/R em 3,3 V); sem pino novo. Muda a captura
   para estéreo e o pipeline de wake word do esp-sr. Antes, medir um mic de
   outra origem (etapa 0).
-
+- [~] Tela da cabeça (pan-tilt): **JD9853 2,01" 240x296** instalada e
+  validada na placa em 13/11 (D-028): face certa, cores certas, sem faixa de
+  lixo, texto legível. Init de fábrica do JD9853 por cima do painel ST7789 do
+  IDF, sem o `esp_lcd_panel_init`; RES no 13, BLK no 9 em PWM (backlight do
+  xiaozhi, brilho salvo). Não tem touch. Falta:
+  - **SPI a 80 MHz:** CS/MOSI/CLK são os pinos IOMUX do SPI2, então o ESP
+    aguenta; testar com padrão de teste e medir fps e CPU da face a 40 e 80
+    MHz, e fixar a velocidade só com o cabo definitivo do pan-tilt, movendo
+    a cabeça pelos extremos (60 MHz é o meio-termo).
+  - **Borda assimétrica:** em TFT o chip fica no vidro, e por isso um dos
+    lados curtos é sempre mais largo. O vidro preto é simétrico; como a face
+    tem fundo preto, a carcaça centraliza no vidro e o firmware desloca a
+    face pela metade da diferença. Medir a borda desta tela e pôr a
+    constante no `config.h`.
+  - **Escala da face:** `kDesignScale` segue o da tela de 320; conferir se a
+    face respira bem nos 296 e nos cantos arredondados.
+  - **Alternativa com touch** (se a JD9853 não servir no corpo): Waveshare
+    2inch Capacitive Touch LCD, 240x320, ST7789T3 + CST816D, conector
+    GH1.25 com trava. Descartadas: MIPI DSI (o S3 não tem), RGB paralelo
+    (~20 fios pelo pan-tilt) e 3,5" (pesada demais para o SCS0009 no tilt).
 ---
 
 ## Pendências transversais

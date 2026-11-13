@@ -34,6 +34,7 @@ cabe em uma.
 | D-025 | **Ponte de pausas curtas** (`CONFIG_NB3_GAP_BRIDGE_MS`, 700 ms): com o AEC desligado, depois que a pessoa fala, o uplink segura os quadros que o VAD chama de silêncio por até 700 ms e envia 300 ms de pré-áudio quando a voz volta; silêncio maior é enviado ao vivo. Núcleo C17 `nb_gap_bridge`; patch pequeno no `afe_audio_engine`. **Experimento, a validar na placa** | O servidor encerra o turno por um silêncio próprio e um respiro entre frases corta a pergunta; o cliente não tem limite de silêncio para ajustar (xiaozhi v2.5.2 e o StackChan v2.2.4 também não). Custo: cada resposta chega até 700 ms depois. Desligar com 0. Não sabemos se o servidor mede o silêncio pelo áudio recebido ou pelo relógio |
 | D-026 | **"Nexo" só abre o microfone** (`CONFIG_SEND_WAKE_WORD_DATA=n`): o firmware não avisa o servidor da ativação, toca o som curto e começa a escutar | Avisado, o servidor respondia ao próprio nome e o turno fechava em cerca de 415 ms, perdendo a frase dita em seguida. Medido em 03/11: 7 de 7 ativações sem resposta ao nome. Custo: o "Nexo" entra no texto enviado e às vezes confunde a resposta; não medimos se o som curto atrapalha a frase colada |
 | D-027 | **Painel web sob demanda** (`web/panel_server`): volume, LEDs (liga/desliga, brilho, cor), arquivos do cartão e estado, pelo navegador na mesma rede. Abre só por voz (`self.panel.open`), mostra endereço e código de 6 dígitos na tela do robô, fecha por inatividade (5 min), por 5 códigos errados ou quando uma conversa começa. Só `sons/*.ogg` (até 64 KB) pode ser enviado ou apagado; `personalidade.ini` e as memórias ficam só leitura. Teto de brilho dos LEDs 96/255 (padrão segue 6) | Trocar sons sem tirar o cartão. HTTP sem TLS: o código protege contra outros aparelhos da rede, não contra quem escuta o tráfego. Aberto, o servidor custa cerca de 17 KB de SRAM interna (46 KB livres medidos), por isso não fica ligado. O teto 96 (~45 mA nos 2 LEDs) confirmado pelo dono em 04/11 |
+| D-028 | **Tela da cabeça: JD9853 2,01" 240x296** (sem touch), deitada, no lugar da ST7789 2". Desenho pelo painel ST7789 do IDF (o JD9853 fala os comandos padrão de janela e escrita) com a sequência de fábrica do JD9853 enviada pelo panel IO no lugar do `esp_lcd_panel_init`, que mandaria registradores só do ST7789. RST no 13 e backlight em PWM no 9, pelo backlight do xiaozhi. Sem inversão de cor e sem deslocamento de janela, conferidos na tela em 13/11. SPI em 40 MHz até validar 80 MHz com o cabo do pan-tilt | cantos arredondados e borda menor para a cabeça; a tabela de fábrica veio do driver aberto `mydazy/esp_lcd_jd9853` (painel de 240 de largura), copiada no repositório em vez de trazer o componente, que é para 240x284. Os pinos de tela são os IOMUX do SPI2, o que permite passar de 40 MHz |
 
 Cada decisão nova entra nesta tabela; se precisar de mais contexto, ganha um
 arquivo `D-XXX-<nome>.md` com contexto, decisão e consequências.
@@ -45,7 +46,7 @@ octais).
 
 | Módulo | Sinal → GPIO | Periférico |
 |---|---|---|
-| Display ST7789 2" | CS 10 · MOSI 11 · SCLK 12 · DC 14 · sem RST/BL | SPI2 |
+| Display JD9853 2,01" 240x296 | CS 10 · MOSI 11 · SCLK 12 · DC 14 · RST 13 · BL 9 (PWM) | SPI2 (IOMUX) + `ledc` |
 | Áudio (INMP441 + MAX98357) | Mic SD 39 · BCLK 40 · WS 41 · Spk DIN 42 | `i2s_std` duplex |
 | Servos SCS0009 (FE-TTLinker) | TX 17 · RX 18 | `uart` |
 | WS2812 externos | 21 | `rmt` |
@@ -62,7 +63,7 @@ Cuidados:
 - GPIO35–37 ligados à PSRAM octal e GPIO33/34 não expostos: indisponíveis.
 - GPIO0 e GPIO45/46 são straps (46 nunca com sinal idle-HIGH); 43/44 console,
   19/20 USB nativo.
-- Livres e seguros para o próximo periférico: 1, 7, 8, 9 e 13. Evitar 3
+- Livres e seguros para o próximo periférico: 1, 7 e 8 (9 e 13 foram para a tela). Evitar 3
   (strap de JTAG), além de 0, 45 e 46 (straps). O GY-521 usa 1 só para a
   interrupção, opcional; o módulo já traz pull-ups de I2C, então não se
   soma resistor na placa.
