@@ -4,9 +4,9 @@ Etapas, prova de sucesso de cada uma e onde o projeto está. Atualizado a cada
 entrega; a fonte da verdade do código é o git (`git log`), aqui fica o
 andamento em linguagem de produto.
 
-**Atualizado em:** 2026-11-13 — tela nova JD9853 2,01" na placa (D-028);
+**Atualizado em:** 2026-11-14 — tela nova JD9853 2,01" na placa (D-028);
 chegaram também o mic ICS-43434 (ligado e medido em 14/11: alcance de ~4 m
-em quarto quieto) e o IMU BMI270, ainda não ligado.
+em quarto quieto) e o IMU BMI270, ligado e lendo eventos em 14/11.
 
 **Antes, em 2026-11-04:** revisão da face e do comportamento (D-023)
 entregue: etapas 0 a 5 no código e na placa, etapa 6 fechada com ressalvas
@@ -956,10 +956,15 @@ trilho lógico) e ids conhecidos.
   em GND, CS em 3,3 V); a sonda de boot (`imu/imu_probe`) acha o 0x68 com
   chip id 0x24. Na montagem, SCL encostou no GND e depois SDA/SCL saíram
   trocados; a sonda mostra o nível das linhas e testa os pinos invertidos.
-  Falta: envio da configuração da Bosch, leitura de aceleração e giro, núcleo
-  C17 puro de eventos com host-test de amostras simuladas e casca fina em
-  `i2c_master`; eventos entram como fontes do árbitro (pegar acorda, deitar
-  dorme). Na cabeça fica fora, por causa da vibração dos servos.
+  Driver em 14/11: `components/nb_bmi270` compila a BMI270_SensorAPI
+  v2.113.0 (tag em `repos.json`), `imu/imu_service` sobe a configuração da
+  Bosch (~234 ms) e lê aceleração e giro a 50 Hz, e o núcleo `core/nb_imu`
+  (host-test `test_imu`) gera pegar, pousar, deitar, levantar, sacudir e
+  queda livre, aprendendo o "em pé" no primeiro repouso. Na placa saíram
+  certos pegar, pousar, sacudir, deitar (88°) e levantar (0°); batida na
+  mesa não conta. Falta: validar queda livre, ver se pousar na mão parada
+  dispara à toa e ligar os eventos como fontes do árbitro (pegar acorda,
+  deitar dorme). Na cabeça fica fora, por causa da vibração dos servos.
 - [ ] **Ferramentas MCP novas** (nenhuma escrita; toda escrita passa pelo
   árbitro e, no movimento, pelo `motion_safety`):
   - leitura: `self.device.status` **[feito, `mcp/device_tools`]** (conexão,

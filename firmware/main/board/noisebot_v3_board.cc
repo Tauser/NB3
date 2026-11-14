@@ -7,6 +7,7 @@
 #include "jd9853_init.h"
 #include "backlight.h"
 #include "imu/imu_probe.h"
+#include "imu/imu_service.h"
 #include "led/single_led.h"
 #include "behavior/arc_modifier.h"
 #include "behavior/head_behavior.h"
@@ -450,6 +451,8 @@ public:
         GetBacklight()->RestoreBrightness();
         InitializeButtons();
         ImuProbeAtBoot();
+        static ImuService imu;
+        imu.Start();
         static InitiativeModifier initiative(arbiter_, behavior_, personality_);
         // Before the card listener: the memory hands its habits over once loaded.
         static PersonalityDrift drift(personality_, mood_, initiative);

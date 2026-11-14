@@ -168,6 +168,7 @@ idf_component_register(SRCS ${NB3_SOURCES} ${XIAOZHI_SOURCES}
                         espcoredump
                         xiaozhi-fonts
                         nb_tflite
+                        nb_bmi270
                     )
 
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)
