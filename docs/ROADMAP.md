@@ -881,6 +881,16 @@ trilho lógico) e ids conhecidos.
   - LEDs da cabeça: `core/nb_conv_led` dá prioridade ao estado de conversa
     (escutando verde, falando azul, aguardando âmbar provisório), com
     histerese de 1,5 s; em espera volta ao humor. Cores a confirmar na placa.
+  - Animações dos LEDs (14/11, 4 LEDs, dois de cada lado da cabeça, cadeia
+    da esquerda para a direita em `config.h`): `core/nb_led_anim` (host-test
+    `test_led_anim`) desenha cada LED em ponto flutuante e quantiza com
+    difusão de erro a 250 Hz (timer de 4 ms), para fades lisos no brilho
+    6/255; troca de modo com crossfade de 400 ms e abertura no boot (cada
+    lado acende a, depois b). Modos: humor com brilho ondulando entre a e b,
+    escutando que cresce com a voz do usuário (nível do mic), pensando com
+    luz deslizando a ↔ b, falando que segue a voz do robô com b como eco, e
+    giro de matiz quando tonto. Falta: validar na placa o ritmo de cada modo
+    e se o dithering pisca no brilho mínimo.
   - Sem mudança de código ainda: eco do robô no mic (medir com a captura
     mic/ref de `AUDIO_VALIDATION.md` antes de mexer em volume ou ganho) e
     corte de fala nas pausas (A/B `asr_speed` slow x normal no console, 10

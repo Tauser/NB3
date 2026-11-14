@@ -53,6 +53,10 @@
 // to the face; the data line is driven at 3.3 V without a level shifter.
 #define MOOD_LED_GPIO           GPIO_NUM_21
 #define MOOD_LED_COUNT          4  // two per side, one chain
+// Chain order, checked on the board: the chain starts on the left side of the
+// head and ends on the right.
+#define MOOD_LED_LEFT_FIRST     0  // indices 0, 1
+#define MOOD_LED_RIGHT_FIRST    2  // indices 2, 3
 #define MOOD_LED_MAX_BRIGHTNESS 6
 
 // External microSD on SDMMC, 1-bit bus, internal pull-ups (the module may

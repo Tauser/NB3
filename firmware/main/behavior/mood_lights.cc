@@ -4,13 +4,16 @@
 #include <esp_timer.h>
 
 #include "application.h"
+#include "board/config.h"
 #include "settings.h"
 
 #define TAG "MoodLights"
 
 namespace {
 
-constexpr uint32_t kFramePeriodMs = 30;
+// Fast enough that the dithering of nb_led_anim reads as steady light even at
+// the lowest brightness (one step lit every few frames).
+constexpr uint64_t kFramePeriodUs = 4000;
 
 constexpr const char* kNamespace = "nb3_led";
 
@@ -53,11 +56,12 @@ nb_conv_state_t ConversationOf(DeviceState state) {
 }  // namespace
 
 MoodLights::MoodLights(gpio_num_t gpio, uint32_t count, uint8_t max_brightness,
-                       ExpressionArbiter& arbiter)
-    : arbiter_(arbiter), count_(count) {
+                       ExpressionArbiter& arbiter, const AudioLevels& levels)
+    : arbiter_(arbiter), levels_(levels), count_(count) {
     settings_ = Load(max_brightness);
     nb_mood_init(&mood_, settings_.brightness, NowMs());
     nb_conv_led_init(&conversation_, NB_CONV_HOLD_MS);
+    nb_led_anim_init(&anim_, NowMs(), true);
 
     led_strip_config_t strip_cfg = {};
     strip_cfg.strip_gpio_num = gpio;
@@ -73,10 +77,24 @@ MoodLights::MoodLights(gpio_num_t gpio, uint32_t count, uint8_t max_brightness,
     if (xTaskCreate(TaskEntry, "nb_mood", 3072, this, 3, &task_) != pdPASS) {
         task_ = nullptr;
         ESP_LOGE(TAG, "task not created: the body lights stay off");
+        return;
+    }
+    // The tick is 10 ms; a timer paces the frames and wakes the task.
+    esp_timer_create_args_t timer_args = {};
+    timer_args.callback = [](void* arg) { xTaskNotifyGive(static_cast<TaskHandle_t>(arg)); };
+    timer_args.arg = task_;
+    timer_args.name = "nb_mood_frame";
+    if (esp_timer_create(&timer_args, &frame_timer_) != ESP_OK ||
+        esp_timer_start_periodic(frame_timer_, kFramePeriodUs) != ESP_OK) {
+        ESP_LOGE(TAG, "frame timer not started: the body lights stay off");
     }
 }
 
 MoodLights::~MoodLights() {
+    if (frame_timer_ != nullptr) {
+        esp_timer_stop(frame_timer_);
+        esp_timer_delete(frame_timer_);
+    }
     if (task_ != nullptr) {
         vTaskDelete(task_);
     }
@@ -106,25 +124,57 @@ void MoodLights::TaskEntry(void* arg) {
 }
 
 void MoodLights::Run() {
+    // Logical order of nb_led_anim (left a, left b, right a, right b) to the chain.
+    const uint32_t kChain[NB_LED_ANIM_LEDS] = {MOOD_LED_LEFT_FIRST, MOOD_LED_LEFT_FIRST + 1,
+                                               MOOD_LED_RIGHT_FIRST, MOOD_LED_RIGHT_FIRST + 1};
     while (true) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        const uint32_t now = NowMs();
         nb_led_settings_t settings = Settings();
-        mood_.max_brightness = settings.brightness;
-        nb_mood_set_expression(&mood_, arbiter_.Resolve());
-        nb_rgb_t color = nb_mood_step(&mood_, NowMs());
+        const float master = settings.on ? settings.brightness / 255.0f : 0.0f;
+
+        // Colors at full scale; the brightness is applied once, in the renderer.
+        const nb_expression_t expression = arbiter_.Resolve();
+        mood_.max_brightness = 255;
+        nb_mood_set_expression(&mood_, expression);
+        nb_rgb_t color = nb_mood_step(&mood_, now);
         const nb_conv_state_t conversation = nb_conv_led_step(
-            &conversation_, ConversationOf(Application::GetInstance().GetDeviceState()),
-            NowMs());
+            &conversation_, ConversationOf(Application::GetInstance().GetDeviceState()), now);
+        nb_led_mode_t mode = expression == NB_EXPR_DIZZY ? NB_LED_MODE_SPIN : NB_LED_MODE_MOOD;
+        float voice = 0.0f;
         if (conversation != NB_CONV_REST) {
-            color = nb_conv_led_color(conversation, settings.brightness);
+            color = nb_conv_led_color(conversation, 255);
             settings.fixed_color = false;  // the conversation's colors say what the robot is doing
+            switch (conversation) {
+                case NB_CONV_LISTENING:
+                    mode = NB_LED_MODE_LISTEN;
+                    voice = levels_.Mic(now);
+                    break;
+                case NB_CONV_SPEAKING:
+                    mode = NB_LED_MODE_SPEAK;
+                    voice = levels_.Speaker(now);
+                    break;
+                default:
+                    mode = NB_LED_MODE_THINK;
+                    break;
+            }
         }
+        // Only the color comes from the settings here; on/off and brightness are master.
+        settings.on = true;
+        settings.brightness = 255;
         color = nb_led_settings_resolve(&settings, color);
-        for (uint32_t i = 0; i < count_; i++) {
-            led_strip_set_pixel(strip_, i, color.r, color.g, color.b);
+        const nb_rgbf_t base = {static_cast<float>(color.r), static_cast<float>(color.g),
+                                static_cast<float>(color.b)};
+
+        nb_rgb_t frame[NB_LED_ANIM_LEDS];
+        nb_led_anim_render(&anim_, mode, base, voice, master, now, frame);
+        for (uint32_t i = 0; i < NB_LED_ANIM_LEDS; i++) {
+            if (kChain[i] < count_) {
+                led_strip_set_pixel(strip_, kChain[i], frame[i].r, frame[i].g, frame[i].b);
+            }
         }
         if (led_strip_refresh(strip_) != ESP_OK) {
             ESP_LOGW(TAG, "refresh failed");
         }
-        vTaskDelay(pdMS_TO_TICKS(kFramePeriodMs));
     }
 }

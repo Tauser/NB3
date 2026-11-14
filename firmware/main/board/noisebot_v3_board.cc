@@ -502,7 +502,7 @@ public:
         static ReminderService reminders(clock_, arbiter_, display_, head, link, sounds);
         RegisterReminderTools(reminders);
         static MoodLights mood_lights(MOOD_LED_GPIO, MOOD_LED_COUNT, MOOD_LED_MAX_BRIGHTNESS,
-                                      arbiter_);
+                                      arbiter_, audio_levels_);
         static PanelServer panel({link, energy, behavior_, store_, mood_lights, sounds, display_,
                                   ResetReasonName(esp_reset_reason())});
         RegisterPanelTools(panel);

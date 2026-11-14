@@ -1,0 +1,65 @@
+#ifndef NB_LED_ANIM_H
+#define NB_LED_ANIM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "nb_mood.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Frame renderer for the four head LEDs, two on each side ("ears"). Output is
+// in logical order: left a, left b, right a, right b; the two sides always
+// mirror each other, so the face reads symmetric from the front.
+//
+// The owner's brightness sits near 6/255, where a fade has only a handful of
+// steps. Frames are computed in float and quantized with per-channel error
+// diffusion, so a fast frame rate (a few ms) turns the fractions into smooth
+// fades instead of visible steps. Mode changes crossfade.
+
+#define NB_LED_ANIM_LEDS 4
+#define NB_LED_ANIM_FADE_MS 400u   // crossfade between modes
+#define NB_LED_ANIM_INTRO_MS 1400u // fill at power-up
+
+typedef enum {
+    NB_LED_MODE_MOOD = 0,  // at rest: the mood color, a slow shimmer between a and b
+    NB_LED_MODE_LISTEN,    // attentive glow that swells with the user's voice
+    NB_LED_MODE_THINK,     // a soft light gliding a -> b -> a on both sides
+    NB_LED_MODE_SPEAK,     // follows the robot's voice; b trails a like an echo
+    NB_LED_MODE_SPIN,      // dizzy: hues turning around the head
+    NB_LED_MODE_COUNT
+} nb_led_mode_t;
+
+typedef struct {
+    float r, g, b;  // 0..255
+} nb_rgbf_t;
+
+typedef struct {
+    nb_led_mode_t mode;
+    uint32_t mode_since_ms;
+    nb_rgbf_t from[NB_LED_ANIM_LEDS];  // frame at the last mode change
+    nb_rgbf_t last[NB_LED_ANIM_LEDS];  // latest frame, before the master scale
+    float env_fast;  // voice envelope, quick release
+    float env_slow;  // voice envelope, the trailing echo
+    float err[NB_LED_ANIM_LEDS][3];
+    uint32_t start_ms;
+    uint32_t last_ms;
+    bool intro;  // power-up fill still running
+} nb_led_anim_t;
+
+void nb_led_anim_init(nb_led_anim_t *anim, uint32_t now_ms, bool intro);
+
+// Renders one frame. color: the base color at full scale (for MOOD it already
+// carries the mood's breathing). voice: 0..1, the user's voice while
+// listening and the robot's while speaking. master: 0..1, the owner's
+// brightness; 0 is black. out: NB_LED_ANIM_LEDS pixels in logical order.
+void nb_led_anim_render(nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t color, float voice,
+                        float master, uint32_t now_ms, nb_rgb_t *out);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif  // NB_LED_ANIM_H

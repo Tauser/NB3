@@ -12,10 +12,10 @@ extern "C" {
 
 // What the owner may set about the body LEDs: on or off, how bright and, if
 // wanted, one fixed color instead of the mood's. The brightness has a hard
-// ceiling here, so no setting can make the two LEDs glare or draw too much
+// ceiling here, so no setting can make the LEDs glare or draw too much
 // current. Pure core: the strip belongs to behavior/mood_lights.
 
-#define NB_LED_BRIGHTNESS_MAX 96u  // of 255: about 38%, two WS2812 stay near 45 mA
+#define NB_LED_BRIGHTNESS_MAX 96u  // of 255: about 38%, four WS2812 stay near 90 mA
 #define NB_LED_BRIGHTNESS_MIN 1u
 
 typedef struct {
