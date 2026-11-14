@@ -971,7 +971,8 @@ trilho lógico) e ids conhecidos.
   queda é ignorada até 400 ms depois de um pico. Falta: queda real no
   travesseiro, deitar de novo depois de pegar deitado, e ver se pousar na
   mão parada dispara à toa. O "em pé" é aprendido no primeiro repouso:
-  ligar o robô deitado inverte a referência. Na cabeça fica fora, por causa da vibração dos servos.
+  ligar o robô deitado inverte a referência. Na cabeça fica fora, por causa
+  da vibração dos servos.
 - [ ] **Ferramentas MCP novas** (nenhuma escrita; toda escrita passa pelo
   árbitro e, no movimento, pelo `motion_safety`):
   - leitura: `self.device.status` **[feito, `mcp/device_tools`]** (conexão,
