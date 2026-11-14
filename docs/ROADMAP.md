@@ -178,8 +178,11 @@ Em aberto (não bloqueia):
   2 e ~4 m no quarto (antes, ~1 m). **Dúvida:** as medições da etapa 0 que
   culparam o lote de INMP441 foram feitas na mesma mesa, perto do PC; um
   INMP441 medido no outro quarto confirmaria ou derrubaria isso.
-- [ ] Supressão de ruído do AFE do esp-sr (hoje `NS: off`): avaliar depois
-  do mic novo.
+- [x] **Supressão de ruído WebRTC no AFE** (D-029, 14/11): ao lado do PC o
+  servidor entendia mal; com o WebRTC, piso na faixa da voz −36 → −54 dBFS,
+  voz −1 a −3 dB, e a conversa passou a ser entendida de primeira. Falta
+  observar no uso: alcance do "Nexo" com a supressão (só testado a ~2 m) e
+  uma escuta que ficou 68 s aberta quase sem fala na gravação de teste.
 
 ---
 

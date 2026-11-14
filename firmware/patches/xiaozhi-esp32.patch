@@ -490,10 +490,15 @@ index f8b510f..f5571fd 100644
      void OpusCodecTask();
      void PushTaskToEncodeQueue(AudioTaskType type, std::vector<int16_t>&& pcm);
 diff --git a/main/audio/engines/afe_audio_engine.cc b/main/audio/engines/afe_audio_engine.cc
-index 3823d10..f845e43 100644
+index 3823d10..47d87a6 100644
 --- a/main/audio/engines/afe_audio_engine.cc
 +++ b/main/audio/engines/afe_audio_engine.cc
-@@ -12,6 +12,15 @@
+@@ -8,10 +8,20 @@
+ #include <esp_heap_caps.h>
+ #include <esp_log.h>
+ #include <esp_timer.h>
++#include <esp_nsn_models.h>
+ #include <esp_vadn_models.h>
  
  #include "audio_service.h"
  #include "wake_words/custom_wake_word.h"
@@ -509,7 +514,7 @@ index 3823d10..f845e43 100644
  
  #define TAG "AfeAudioEngine"
  
-@@ -24,7 +33,16 @@
+@@ -24,7 +34,16 @@
  AfeAudioEngine::AfeAudioEngine() { event_group_ = xEventGroupCreate(); }
  
  AfeAudioEngine::~AfeAudioEngine() {
@@ -526,7 +531,7 @@ index 3823d10..f845e43 100644
      if (afe_data_ != nullptr) {
          afe_iface_->destroy(afe_data_);
      }
-@@ -61,7 +79,16 @@
+@@ -61,7 +80,16 @@
  
      codec_ = codec;
      frame_samples_ = frame_duration_ms * 16000 / 1000;
@@ -544,7 +549,7 @@ index 3823d10..f845e43 100644
  
      if (models_list == nullptr) {
          models_ = esp_srmodel_init("model");
-@@ -80,7 +107,34 @@
+@@ -80,7 +108,34 @@
          }
      }
  
@@ -580,19 +585,47 @@ index 3823d10..f845e43 100644
          wake_detector_ = WakeDetector::kMultiNet;
          custom_wake_word_ = std::make_unique<CustomWakeWord>();
          custom_wake_word_->OnWakeWordDetected([this](const std::string& wake_word) {
-@@ -239,7 +293,10 @@
+@@ -150,7 +205,18 @@
+     afe_config->aec_init = codec_->input_reference();
+     afe_config->aec_mode = AEC_MODE_FD_LOW_COST;
+     afe_config->aec_nlp_level = AEC_NLP_LEVEL_VERYAGGR;
++#if CONFIG_NB3_AFE_NS_WEBRTC
++    afe_config->ns_init = true;
++    afe_config->afe_ns_mode = AFE_NS_MODE_WEBRTC;
++#elif CONFIG_NB3_AFE_NS_NSNET
++    afe_config->ns_init = true;
++    afe_config->afe_ns_mode = AFE_NS_MODE_NET;
++    if (models_ != nullptr) {
++        afe_config->ns_model_name = esp_srmodel_filter(models_, ESP_NSNET_PREFIX, nullptr);
++    }
++#else
+     afe_config->ns_init = false;
++#endif
+     afe_config->vad_init = kUseAfeForVoiceProcessing;
+     afe_config->vad_mode = VAD_MODE_0;
+     afe_config->vad_min_noise_ms = 100;
+@@ -239,8 +305,18 @@
  
      const char* detector = wake_detector_ == WakeDetector::kWakeNet
                                 ? "WakeNet"
 -                               : (wake_detector_ == WakeDetector::kMultiNet ? "MultiNet" : "none");
+-    ESP_LOGI(TAG, "Initialized FD AFE, detector: %s, NS: off, feed: %d, fetch: %d", detector,
 +                               : (wake_detector_ == WakeDetector::kMultiNet ? "MultiNet"
 +                                  : wake_detector_ == WakeDetector::kMicroWakeWord
 +                                      ? "microWakeWord"
 +                                      : "none");
-     ESP_LOGI(TAG, "Initialized FD AFE, detector: %s, NS: off, feed: %d, fetch: %d", detector,
++#if CONFIG_NB3_AFE_NS_WEBRTC
++    const char* ns = "WebRTC";
++#elif CONFIG_NB3_AFE_NS_NSNET
++    const char* ns = "nsnet";
++#else
++    const char* ns = "off";
++#endif
++    ESP_LOGI(TAG, "Initialized FD AFE, detector: %s, NS: %s, feed: %d, fetch: %d", detector, ns,
               afe_iface_->get_feed_chunksize(afe_data_), afe_iface_->get_fetch_chunksize(afe_data_));
      ESP_LOGI(TAG, "After AFE create: free=%u min=%u largest=%u",
-@@ -280,12 +337,20 @@
+              heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+@@ -280,12 +356,20 @@
      if (enable) {
          if (wake_detector_ == WakeDetector::kMultiNet) {
              custom_wake_word_->Start();
@@ -613,7 +646,7 @@ index 3823d10..f845e43 100644
          }
      }
      UpdateActiveState();
-@@ -329,6 +394,43 @@
+@@ -329,6 +413,43 @@
      wake_word_detected_callback_ = std::move(callback);
  }
  
@@ -657,7 +690,7 @@ index 3823d10..f845e43 100644
  void AfeAudioEngine::OnOutput(std::function<void(std::vector<int16_t>&& data)> callback) {
      output_callback_ = std::move(callback);
  }
-@@ -446,6 +548,15 @@
+@@ -446,6 +567,15 @@
          custom_wake_word_->FeedMono(result->data, result->data_size / sizeof(int16_t));
          return;
      }
@@ -673,7 +706,7 @@ index 3823d10..f845e43 100644
  
  #if CONFIG_SEND_WAKE_WORD_DATA
      wake_word_audio_cache_.Store(result->data, result->data_size / sizeof(int16_t));
-@@ -472,7 +583,13 @@
+@@ -472,7 +602,13 @@
  
  void AfeAudioEngine::HandleVoiceResult(const afe_fetch_result_t* result) {
      if (output_reset_pending_.exchange(false)) {
@@ -688,7 +721,7 @@ index 3823d10..f845e43 100644
      }
      if (vad_state_change_callback_) {
          if (result->vad_state == VAD_SPEECH && !is_speaking_) {
-@@ -486,20 +603,11 @@
+@@ -486,20 +622,11 @@
      if (!output_callback_) {
          return;
      }
@@ -714,7 +747,7 @@ index 3823d10..f845e43 100644
  }
  
  void AfeAudioEngine::OutputRawAudio(const std::vector<int16_t>& data) {
-@@ -529,21 +637,32 @@
+@@ -529,21 +656,32 @@
          custom_wake_word_->EncodeWakeWordData();
          return;
      }
@@ -751,7 +784,7 @@ index 3823d10..f845e43 100644
      }
  
      wake_word_encode_task_ = xTaskCreateStatic(
-@@ -613,13 +732,21 @@
+@@ -613,13 +751,21 @@
          },
          "encode_wake_word", stack_size, this, 2, wake_word_encode_task_stack_,
          wake_word_encode_task_buffer_);
