@@ -52,7 +52,7 @@
 // External WS2812 body LEDs. The brightness cap keeps them from glaring next
 // to the face; the data line is driven at 3.3 V without a level shifter.
 #define MOOD_LED_GPIO           GPIO_NUM_21
-#define MOOD_LED_COUNT          2
+#define MOOD_LED_COUNT          4  // two per side, one chain
 #define MOOD_LED_MAX_BRIGHTNESS 6
 
 // External microSD on SDMMC, 1-bit bus, internal pull-ups (the module may
