@@ -36,10 +36,22 @@ typedef struct {
     float y1;
 } nb_overlay_rect_t;
 
-// Moves the anchor so the whole extent stays on a screen_w x screen_h screen
-// whose centre is where the overlay origin sits at rest, instead of being cut
-// off at an edge. An extent larger than the screen keeps its top left corner.
-void nb_overlay_clamp_anchor(const nb_overlay_rect_t *extent, float screen_w, float screen_h,
+// The visible area: a w x h panel whose glass has rounded corners of radius
+// corner_r, centred where the overlay origin sits at rest. margin keeps marks
+// that far inside the visible edge.
+typedef struct {
+    float w;
+    float h;
+    float corner_r;
+    float margin;
+} nb_overlay_screen_t;
+
+// Moves the anchor so the whole extent stays inside the visible area instead
+// of being cut off at an edge or by a rounded corner: first inside the
+// rectangle, then each corner of the extent that sits in a rounded corner is
+// pushed toward the screen centre until it is inside the curve. An extent
+// larger than the screen keeps its top left corner and skips the curves.
+void nb_overlay_clamp_anchor(const nb_overlay_rect_t *extent, const nb_overlay_screen_t *screen,
                              nb_overlay_anchor_t *anchor);
 
 // The banner wins over what it covers: true when any part of the extent, as

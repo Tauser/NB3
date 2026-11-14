@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <math.h>
 #include <string.h>
 
@@ -53,17 +54,66 @@ static void test_face_offset_and_scale(void) {
 }
 
 static const nb_overlay_rect_t kBars = {-35.5f, 66.0f, 35.5f, 98.0f};
+static const nb_overlay_screen_t kFlat = {320.0f, 240.0f, 0.0f, 0.0f};
+static const nb_overlay_screen_t kRound = {296.0f, 240.0f, 40.0f, 4.0f};
+
+static bool inside_round(float x, float y, const nb_overlay_screen_t *s) {
+    const float m = s->margin, c = s->corner_r, r = c - m;
+    if (x < m - 1e-3f || y < m - 1e-3f || x > s->w - m + 1e-3f || y > s->h - m + 1e-3f) {
+        return false;
+    }
+    const float ax = x < c ? c : (x > s->w - c ? s->w - c : x);
+    const float ay = y < c ? c : (y > s->h - c ? s->h - c : y);
+    return hypotf(x - ax, y - ay) <= r + 1e-2f;
+}
+
+static bool extent_inside_round(const nb_overlay_rect_t *e, const nb_overlay_anchor_t *a,
+                                const nb_overlay_screen_t *s) {
+    const float x0 = s->w * 0.5f + a->dx + e->x0 * a->scale;
+    const float y0 = s->h * 0.5f + a->dy + e->y0 * a->scale;
+    const float x1 = s->w * 0.5f + a->dx + e->x1 * a->scale;
+    const float y1 = s->h * 0.5f + a->dy + e->y1 * a->scale;
+    return inside_round(x0, y0, s) && inside_round(x1, y0, s) && inside_round(x0, y1, s) &&
+           inside_round(x1, y1, s);
+}
+
+static void test_round_corner_pushes_a_mark_in_diagonally(void) {
+    // A 32x32 mark tucked into the top right corner of the rectangle.
+    const nb_overlay_rect_t mark = {148.0f - 32.0f, -120.0f, 148.0f, -88.0f};
+    nb_overlay_anchor_t a = {0.0f, 0.0f, 1.0f};
+    nb_overlay_clamp_anchor(&mark, &kRound, &a);
+    NB_CHECK(extent_inside_round(&mark, &a, &kRound));
+    NB_CHECK(a.dx < -4.0f && a.dy > 4.0f);  // in from both edges, not just one
+}
+
+static void test_round_corner_leaves_the_middle_of_an_edge_alone(void) {
+    // Bars low but centred: only the flat bottom edge applies.
+    nb_overlay_anchor_t a = {0.0f, 60.0f, 0.8f};
+    nb_overlay_clamp_anchor(&kBars, &kRound, &a);
+    NB_CHECK(fabsf(a.dx) < 1e-4f);
+    NB_CHECK(fabsf((120.0f + a.dy + kBars.y1 * a.scale) - (240.0f - 4.0f)) < 1e-3f);
+}
+
+static void test_round_corner_holds_in_every_corner(void) {
+    const nb_overlay_rect_t box = {-20.0f, -20.0f, 20.0f, 20.0f};
+    const float far[4][2] = {{-500, -500}, {500, -500}, {-500, 500}, {500, 500}};
+    for (int i = 0; i < 4; i++) {
+        nb_overlay_anchor_t a = {far[i][0], far[i][1], 1.0f};
+        nb_overlay_clamp_anchor(&box, &kRound, &a);
+        NB_CHECK(extent_inside_round(&box, &a, &kRound));
+    }
+}
 
 static void test_clamp_leaves_an_extent_that_fits(void) {
     nb_overlay_anchor_t a = {3.0f, -4.0f, 0.8f};
-    nb_overlay_clamp_anchor(&kBars, 320.0f, 240.0f, &a);
+    nb_overlay_clamp_anchor(&kBars, &kFlat, &a);
     NB_CHECK(fabsf(a.dx - 3.0f) < 1e-4f && fabsf(a.dy + 4.0f) < 1e-4f);
 }
 
 static void test_clamp_pulls_bars_back_from_the_bottom(void) {
     // Eyes low and looking down: the bars would end at y = 120 + 60 + 98*.8.
     nb_overlay_anchor_t a = {0.0f, 60.0f, 0.8f};
-    nb_overlay_clamp_anchor(&kBars, 320.0f, 240.0f, &a);
+    nb_overlay_clamp_anchor(&kBars, &kFlat, &a);
     NB_CHECK(fabsf((120.0f + a.dy + kBars.y1 * a.scale) - 240.0f) < 1e-3f);
     NB_CHECK(fabsf(a.dx) < 1e-4f);
 }
@@ -71,7 +121,7 @@ static void test_clamp_pulls_bars_back_from_the_bottom(void) {
 static void test_clamp_pushes_in_from_the_left_and_top(void) {
     const nb_overlay_rect_t zs = {61.0f, -119.0f, 117.0f, -49.0f};
     nb_overlay_anchor_t a = {-200.0f, -50.0f, 1.0f};
-    nb_overlay_clamp_anchor(&zs, 320.0f, 240.0f, &a);
+    nb_overlay_clamp_anchor(&zs, &kFlat, &a);
     NB_CHECK(120.0f + a.dy + zs.y0 * a.scale >= -1e-3f);
     NB_CHECK(160.0f + a.dx + zs.x0 * a.scale >= -1e-3f);
 }
@@ -79,7 +129,7 @@ static void test_clamp_pushes_in_from_the_left_and_top(void) {
 static void test_clamp_keeps_the_top_left_of_an_extent_bigger_than_the_screen(void) {
     const nb_overlay_rect_t huge = {-300.0f, -300.0f, 300.0f, 300.0f};
     nb_overlay_anchor_t a = {0.0f, 0.0f, 1.0f};
-    nb_overlay_clamp_anchor(&huge, 320.0f, 240.0f, &a);
+    nb_overlay_clamp_anchor(&huge, &kFlat, &a);
     NB_CHECK(fabsf(160.0f + a.dx + huge.x0) < 1e-3f);
     NB_CHECK(fabsf(120.0f + a.dy + huge.y0) < 1e-3f);
 }
@@ -98,6 +148,9 @@ int main(void) {
     NB_RUN(test_clamp_pulls_bars_back_from_the_bottom);
     NB_RUN(test_clamp_pushes_in_from_the_left_and_top);
     NB_RUN(test_clamp_keeps_the_top_left_of_an_extent_bigger_than_the_screen);
+    NB_RUN(test_round_corner_pushes_a_mark_in_diagonally);
+    NB_RUN(test_round_corner_leaves_the_middle_of_an_edge_alone);
+    NB_RUN(test_round_corner_holds_in_every_corner);
     NB_RUN(test_banner_hides_what_it_reaches);
     NB_RUN(test_rest_pose_leaves_overlay_in_place);
     NB_RUN(test_overlay_moves_with_the_eyes);

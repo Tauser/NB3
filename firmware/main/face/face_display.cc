@@ -10,6 +10,7 @@
 
 #include "application.h"
 #include "assets/lang_config.h"
+#include "board/config.h"
 #include "core/nb_face_link.h"
 #include "core/nb_overlay_anchor.h"
 #include "display/lvgl_display/lvgl_theme.h"
@@ -20,7 +21,9 @@ namespace {
 
 // System banner layout. It sits at the bottom edge; four lines of text is the
 // most it may grow to so the eyes stay clear for typical messages.
-constexpr int kBannerMargin = 6;
+// Clears the rounded corners of the glass: a 10 px banner corner fits inside a
+// DISPLAY_CORNER_RADIUS curve once the box is about 0.3 * (radius - 10) in.
+constexpr int kBannerMargin = 10;
 constexpr int kBannerPad = 6;
 constexpr int kBannerRadius = 10;
 constexpr int kBannerMaxLines = 4;
@@ -56,8 +59,7 @@ constexpr float kBarsMaxHeight = 32.0f;
 constexpr float kHandLeft = -32.0f;   // hand image top-left, once in place
 constexpr float kHandTop = 47.0f;
 constexpr float kBubbleCentre[2] = {108.0f, -80.0f};
-constexpr float kTechLeft = 122.0f;   // channel T's mark, from the screen centre (x 282..314)
-constexpr float kTechTop = -112.0f;   // (y 8..40)
+constexpr float kTechSize = 32.0f;    // channel T's mark, tucked into the top right corner
 constexpr float kAudibleLevel = 0.03f;  // the speaker is playing, for the bubble without a sentence
 constexpr float kArcFrom = 0.3f;   // crescent depth from which an eye is drawn as an arc
 constexpr int kHeartSteps = 28;
@@ -503,11 +505,9 @@ struct Painter {
     }
 
     // The technical mark of channel T, fixed on the screen (not following the
-    // eyes), 32x32 at the top right: a struck-through Wi-Fi symbol for the network, a
-    // shield with a pause for the safety stop.
-    void TechMark(nb_tech_kind_t kind) const {
-        const float x0 = cx + kTechLeft;
-        const float y0 = cy + kTechTop;
+    // eyes), 32x32 in the top right corner: a struck-through Wi-Fi symbol for
+    // the network, a shield with a pause for the safety stop.
+    void TechMark(nb_tech_kind_t kind, float x0, float y0) const {
         const int ix = static_cast<int>(lroundf(x0));
         const int iy = static_cast<int>(lroundf(y0));
         if (kind == NB_TECH_NET) {
@@ -548,7 +548,7 @@ struct Painter {
         nb_overlay_anchor_t pose_anchor;
         nb_overlay_anchor_from_pose(&pose, kDesignScale, &pose_anchor);
         In(kGroupTech);
-        TechMark(o.tech);
+        TechMark(o.tech, layout.tech_left, layout.tech_top);
         In(kGroupEyes);  // the cheeks follow the eyes
         if (o.cheeks) {
             Cheek(pose.left_eye, pose, -1.0f, pose_anchor.scale);
@@ -964,11 +964,13 @@ void FaceDisplay::Tick() {
     ticks_++;
 }
 
-// Anchors each channel to the eyes, keeps it on the screen and hides it where
-// the banner (its real height, measured by LVGL) covers it.
+// Anchors each channel to the eyes, keeps it inside the visible glass and
+// hides it where the banner (its real height, measured by LVGL) covers it.
 void FaceDisplay::PlaceChannels() {
     const float screen_w = static_cast<float>(lv_display_get_horizontal_resolution(nullptr));
     const float screen_h = static_cast<float>(lv_display_get_vertical_resolution(nullptr));
+    const nb_overlay_screen_t screen = {screen_w, screen_h, DISPLAY_CORNER_RADIUS,
+                                        DISPLAY_SAFE_MARGIN};
     float banner_top = screen_h;
     if (banner_shown_) {
         lv_obj_update_layout(banner_box_);
@@ -988,7 +990,7 @@ void FaceDisplay::PlaceChannels() {
     channels_.activity = pose_anchor;
     channels_.activity_visible = true;
     if (activity_extent != nullptr) {
-        nb_overlay_clamp_anchor(activity_extent, screen_w, screen_h, &channels_.activity);
+        nb_overlay_clamp_anchor(activity_extent, &screen, &channels_.activity);
         channels_.activity_visible = !nb_overlay_hidden_by_banner(
             activity_extent, &channels_.activity, screen_h, banner_top);
     }
@@ -1003,10 +1005,19 @@ void FaceDisplay::PlaceChannels() {
     channels_.gesture = pose_anchor;
     channels_.gesture_visible = true;
     if (gesture_extent != nullptr) {
-        nb_overlay_clamp_anchor(gesture_extent, screen_w, screen_h, &channels_.gesture);
+        nb_overlay_clamp_anchor(gesture_extent, &screen, &channels_.gesture);
         channels_.gesture_visible = !nb_overlay_hidden_by_banner(
             gesture_extent, &channels_.gesture, screen_h, banner_top);
     }
+
+    // The mark starts flush in the top right corner of the rectangle and is
+    // pushed in until the curve no longer cuts it.
+    const nb_overlay_rect_t tech = {screen_w * 0.5f - kTechSize, -screen_h * 0.5f,
+                                    screen_w * 0.5f, -screen_h * 0.5f + kTechSize};
+    nb_overlay_anchor_t tech_anchor = {0.0f, 0.0f, 1.0f};
+    nb_overlay_clamp_anchor(&tech, &screen, &tech_anchor);
+    channels_.tech_left = screen_w * 0.5f + tech_anchor.dx + tech.x0;
+    channels_.tech_top = screen_h * 0.5f + tech_anchor.dy + tech.y0;
 }
 
 // Runs on the LVGL task. Takes the lock only to expire the banner and copy

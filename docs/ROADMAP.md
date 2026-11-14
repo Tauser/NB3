@@ -782,6 +782,13 @@ trilho lógico) e ids conhecidos.
     constante no `config.h`.
   - **Escala da face:** `kDesignScale` segue o da tela de 320; conferir se a
     face respira bem nos 296 e nos cantos arredondados.
+  - **Ícones nos cantos arredondados (14/11):** os overlays (bolha de fala,
+    Zs, corações, barras) e o ícone técnico (Wi-Fi riscado, segurança) agora
+    ficam dentro de uma área segura com cantos curvos
+    (`DISPLAY_CORNER_RADIUS` 40 e margem 4 no `config.h`, chute inicial); o
+    ícone técnico saía 6 px para fora à direita porque ainda usava a tela de
+    320. O banner subiu para margem 10. Falta: conferir na tela e medir o
+    raio real dos cantos.
   - **Alternativa com touch** (se a JD9853 não servir no corpo): Waveshare
     2inch Capacitive Touch LCD, 240x320, ST7789T3 + CST816D, conector
     GH1.25 com trava. Descartadas: MIPI DSI (o S3 não tem), RGB paralelo

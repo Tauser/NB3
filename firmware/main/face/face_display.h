@@ -37,6 +37,8 @@ enum DrawGroup : int {
 struct ChannelLayout {
     nb_overlay_anchor_t activity = {};
     nb_overlay_anchor_t gesture = {};
+    float tech_left = 0.0f;  // screen position of the technical mark's top left
+    float tech_top = 0.0f;
     bool activity_visible = true;
     bool gesture_visible = true;
 };

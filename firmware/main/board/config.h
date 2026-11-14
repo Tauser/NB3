@@ -98,6 +98,10 @@
 // Landscape: the panel is 240x296 native, rotated by swap + mirror.
 #define DISPLAY_WIDTH        296
 #define DISPLAY_HEIGHT       240
+// The glass has rounded corners over the 296x240 pixels: marks placed near a
+// corner are pushed in until this curve, less the margin, no longer cuts them.
+#define DISPLAY_CORNER_RADIUS 40.0f
+#define DISPLAY_SAFE_MARGIN   4.0f
 #define DISPLAY_SWAP_XY      true
 #define DISPLAY_MIRROR_X     true
 #define DISPLAY_MIRROR_Y     false
