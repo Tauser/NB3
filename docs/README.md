@@ -47,7 +47,7 @@ octais).
 | Módulo | Sinal → GPIO | Periférico |
 |---|---|---|
 | Display JD9853 2,01" 240x296 | CS 10 · MOSI 11 · SCLK 12 · DC 14 · RST 13 · BL 9 (PWM) | SPI2 (IOMUX) + `ledc` |
-| Áudio (INMP441 + MAX98357) | Mic SD 39 · BCLK 40 · WS 41 · Spk DIN 42 | `i2s_std` duplex |
+| Áudio (ICS-43434 + MAX98357) | Mic DOUT 39 · BCLK 40 · LRCL 41 · SEL em GND · Spk DIN 42 | `i2s_std` duplex |
 | Servos SCS0009 (FE-TTLinker) | TX 17 · RX 18 | `uart` |
 | WS2812 externos | 21 | `rmt` |
 | LED onboard (WS2812) | 38 | `rmt` |
@@ -84,8 +84,10 @@ xiaozhi v2.5.2 com a board NB3, ativado no xiaozhi.me.
   nos pinos 39, 13 e 14, com fios novos, alimentação direta, capacitor,
   amplificador desconectado e mic vedado. Causa: lote de mic ruim. Ganho
   digital não ajuda, porque sobe o ruído junto com a voz; fica em 0 dB.
-- **Pendente:** trocar o mic por um de outra origem (ICS-43434 ou SPH0645) e
-  medir de novo antes de mexer em ganho ou AEC.
+- **Revisto em 14/11:** com um ICS-43434 no lugar, o piso perto do PC foi o
+  mesmo (−34 dBFS) e caiu para −43 dBFS em outro quarto; a wake word passou
+  a funcionar a ~4 m. O ruído medido aqui era, ao menos em boa parte, das
+  ventoinhas do PC, então "lote ruim" não está provado (ROADMAP, etapa 0).
 
 ## Riscos em aberto
 

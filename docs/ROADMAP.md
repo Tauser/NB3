@@ -5,7 +5,8 @@ entrega; a fonte da verdade do código é o git (`git log`), aqui fica o
 andamento em linguagem de produto.
 
 **Atualizado em:** 2026-11-13 — tela nova JD9853 2,01" na placa (D-028);
-chegaram também o mic ICS-43434 e o IMU BMI270, ainda não ligados.
+chegaram também o mic ICS-43434 (ligado e medido em 14/11: alcance de ~4 m
+em quarto quieto) e o IMU BMI270, ainda não ligado.
 
 **Antes, em 2026-11-04:** revisão da face e do comportamento (D-023)
 entregue: etapas 0 a 5 no código e na placa, etapa 6 fechada com ressalvas
@@ -166,8 +167,17 @@ Entregue:
 
 Em aberto (não bloqueia):
 
-- [ ] Trocar o mic por um de outra origem (ICS-43434, SPH0645 ou INMP441 de
-  outro vendedor) e medir de novo: deve ampliar o alcance da wake word.
+- [x] **Mic trocado pelo ICS-43434** (14/11), mesmos pinos e firmware (SEL
+  no GND, slot esquerdo). Medido com o firmware de bancada, PCM antes do AFE:
+  perto do PC, −34 dBFS em silêncio, igual com o furo vedado, o mic solto no
+  ar, sem o USB do PC e com os servos sem energia; no outro quarto,
+  **−43 dBFS** (−46 ponderado em A), com a queda toda entre 150 e 1000 Hz. O
+  piso alto vinha das ventoinhas do PC (graves que fita e mão não barram),
+  não do mic. Voz a 1 m: "Nexo" ~13–17 dB acima do piso, nível coerente com
+  a sensibilidade do ICS-43434. Wake word e conversa ouvidas muito bem a 1,
+  2 e ~4 m no quarto (antes, ~1 m). **Dúvida:** as medições da etapa 0 que
+  culparam o lote de INMP441 foram feitas na mesma mesa, perto do PC; um
+  INMP441 medido no outro quarto confirmaria ou derrubaria isso.
 - [ ] Supressão de ruído do AFE do esp-sr (hoje `NS: off`): avaliar depois
   do mic novo.
 
