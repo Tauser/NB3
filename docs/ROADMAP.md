@@ -951,12 +951,15 @@ trilho lógico) e ids conhecidos.
   conversa de outras pessoas ao fundo ainda interrompe. Falta: medir o
   nível do som que abre o portão (eco, voz ao fundo, voz perto) e exigir um
   nível mínimo.
-- [ ] **GY-521 (MPU-6050) na base**, para pegar, sacudir, deitar e queda
-  (D-019). Pinos escolhidos, nada montado nem escrito: SDA 4, SCL 5, INT 1,
-  AD0 em GND (0x68), VCC 3,3 V. Plano: núcleo C17 puro de eventos com
-  host-test de amostras simuladas e casca fina em `i2c_master`; eventos
-  entram como fontes do árbitro (pegar acorda, deitar dorme). Na cabeça fica
-  fora, por causa da vibração dos servos.
+- [~] **IMU na base: BMI270** (D-030, no lugar do GY-521 de D-019), para
+  pegar, sacudir, deitar e queda. Ligado em 14/11 (SDA 4, SCL 5, INT1 1, ADD
+  em GND, CS em 3,3 V); a sonda de boot (`imu/imu_probe`) acha o 0x68 com
+  chip id 0x24. Na montagem, SCL encostou no GND e depois SDA/SCL saíram
+  trocados; a sonda mostra o nível das linhas e testa os pinos invertidos.
+  Falta: envio da configuração da Bosch, leitura de aceleração e giro, núcleo
+  C17 puro de eventos com host-test de amostras simuladas e casca fina em
+  `i2c_master`; eventos entram como fontes do árbitro (pegar acorda, deitar
+  dorme). Na cabeça fica fora, por causa da vibração dos servos.
 - [ ] **Ferramentas MCP novas** (nenhuma escrita; toda escrita passa pelo
   árbitro e, no movimento, pelo `motion_safety`):
   - leitura: `self.device.status` **[feito, `mcp/device_tools`]** (conexão,

@@ -106,4 +106,14 @@
 #define DISPLAY_OFFSET_X     0
 #define DISPLAY_OFFSET_Y     0
 
+// BMI270 on the expansion I2C, in the robot's base (away from the servo
+// vibration in the head). ADD to GND gives 0x68; CS is tied to 3.3 V so the
+// chip never latches into SPI. The module carries its own SDA/SCL pull-ups.
+#define IMU_I2C_PORT     I2C_NUM_0
+#define IMU_I2C_SDA      GPIO_NUM_4
+#define IMU_I2C_SCL      GPIO_NUM_5
+#define IMU_I2C_HZ       400000
+#define IMU_I2C_ADDR     0x68
+#define IMU_INT1_GPIO    GPIO_NUM_1
+
 #endif // _BOARD_CONFIG_H_
