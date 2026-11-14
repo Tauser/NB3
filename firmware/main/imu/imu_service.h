@@ -17,7 +17,8 @@
 // working chip the service logs why and stays idle; the robot runs without it.
 class ImuService {
 public:
-    using Listener = std::function<void(nb_imu_event_t event, float tilt_deg)>;
+    // lying: the posture after the event (nb_imu_is_lying).
+    using Listener = std::function<void(nb_imu_event_t event, float tilt_deg, bool lying)>;
 
     ImuService();
     ~ImuService();

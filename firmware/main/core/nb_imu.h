@@ -44,6 +44,7 @@ typedef struct {
     float fall_g;            // free fall: |a| below this
     uint32_t fall_ms;        // ... for this long
     float fall_rearm_g;      // |a| above this arms the next free fall
+    uint32_t fall_after_peak_ms;  // no fall this soon after a shake peak
     float lowpass_alpha;     // weight of each sample in the gravity average
 } nb_imu_config_t;
 
@@ -74,6 +75,8 @@ typedef struct {
     bool falling;
     bool fall_armed;
     uint32_t fall_since_ms;
+    bool have_peak;
+    uint32_t last_peak_ms;  // latest |a| above 1 + shake_g
 } nb_imu_t;
 
 // Defaults for a 50 Hz stream from a sensor bolted to the robot's base.
@@ -90,6 +93,9 @@ nb_imu_event_t nb_imu_update(nb_imu_t *imu, const float acc[3], const float gyro
 float nb_imu_tilt_deg(const nb_imu_t *imu);
 
 bool nb_imu_has_reference(const nb_imu_t *imu);
+
+// Posture after the latest rest: lying since a LAID_DOWN, until a STOOD_UP.
+bool nb_imu_is_lying(const nb_imu_t *imu);
 
 const char *nb_imu_event_name(nb_imu_event_t event);
 

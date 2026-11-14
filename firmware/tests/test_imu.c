@@ -103,9 +103,12 @@ static void test_lay_down_and_stand_up(void) {
     NB_CHECK_EQ_INT(1, r.counts[NB_IMU_LAID_DOWN]);
     NB_CHECK_EQ_INT(0, r.counts[NB_IMU_PUT_DOWN]);
     NB_CHECK(nb_imu_tilt_deg(&r.imu) > 80.0f);
+    NB_CHECK(nb_imu_is_lying(&r.imu));
     carry(&r, 20);
+    NB_CHECK(nb_imu_is_lying(&r.imu));  // still lying while carried
     feed(&r, kUpright, kNoGyro, 80);
     NB_CHECK_EQ_INT(1, r.counts[NB_IMU_STOOD_UP]);
+    NB_CHECK(!nb_imu_is_lying(&r.imu));
 }
 
 static void test_small_tilt_is_put_down(void) {
@@ -180,8 +183,26 @@ static void test_free_fall_once_per_drop(void) {
     NB_CHECK_EQ_INT(1, r.counts[NB_IMU_FREE_FALL]);
     const float impact[3] = {0.0f, 0.5f, 2.5f};
     feed(&r, impact, kNoGyro, 2);
-    feed(&r, zero_g, kNoGyro, 10);  // bounce: re-armed by the impact
+    feed(&r, zero_g, kNoGyro, 10);  // bounce right after the impact: same drop
+    NB_CHECK_EQ_INT(1, r.counts[NB_IMU_FREE_FALL]);
+    feed(&r, kUpright, kNoGyro, 30);
+    feed(&r, zero_g, kNoGyro, 10);  // dropped again: re-armed by the impact
     NB_CHECK_EQ_INT(2, r.counts[NB_IMU_FREE_FALL]);
+}
+
+static void test_deep_shake_is_not_a_fall(void) {
+    // Hard shaking: each swing dips to ~0.1 g for 80 ms after its peak.
+    rig_t r;
+    rig_init(&r);
+    const float gyro[3] = {300.0f, 0.0f, 0.0f};
+    const float hi[3] = {0.0f, 1.8f, 1.6f};   // ~2.4 g
+    const float lo[3] = {0.0f, 0.05f, 0.08f};  // ~0.1 g
+    for (int i = 0; i < 5; i++) {
+        feed(&r, hi, gyro, 2);
+        feed(&r, lo, gyro, 4);
+    }
+    NB_CHECK_EQ_INT(1, r.counts[NB_IMU_SHAKEN]);
+    NB_CHECK_EQ_INT(0, r.counts[NB_IMU_FREE_FALL]);
 }
 
 static void test_brief_low_g_is_not_a_fall(void) {
@@ -240,6 +261,7 @@ int main(void) {
     test_slow_peaks_are_not_a_shake();
     test_free_fall_once_per_drop();
     test_brief_low_g_is_not_a_fall();
+    test_deep_shake_is_not_a_fall();
     test_any_mounting_orientation();
     test_zero_readings_at_start_are_not_a_fall();
     test_event_names();

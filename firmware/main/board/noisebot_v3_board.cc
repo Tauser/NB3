@@ -8,6 +8,7 @@
 #include "backlight.h"
 #include "imu/imu_probe.h"
 #include "imu/imu_service.h"
+#include "behavior/body_modifier.h"
 #include "led/single_led.h"
 #include "behavior/arc_modifier.h"
 #include "behavior/head_behavior.h"
@@ -451,8 +452,6 @@ public:
         GetBacklight()->RestoreBrightness();
         InitializeButtons();
         ImuProbeAtBoot();
-        static ImuService imu;
-        imu.Start();
         static InitiativeModifier initiative(arbiter_, behavior_, personality_);
         // Before the card listener: the memory hands its habits over once loaded.
         static PersonalityDrift drift(personality_, mood_, initiative);
@@ -490,6 +489,10 @@ public:
         StartMotionBench(motion);  // bench builds only
         static TouchModifier touch(BODY_TOUCH_CHANNEL, arbiter_, mood_, behavior_, memory_, arcs,
                                    head);
+        static BodyModifier body(arbiter_, behavior_);
+        static ImuService imu;
+        imu.SetListener([](nb_imu_event_t event, float, bool lying) { body.OnImu(event, lying); });
+        imu.Start();
         static CpuReport cpu_report(display_);
         static FaceQuiz face_quiz(arbiter_, display_);  // bench builds only
         face_quiz.Start();

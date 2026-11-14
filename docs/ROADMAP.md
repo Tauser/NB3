@@ -962,9 +962,16 @@ trilho lógico) e ids conhecidos.
   (host-test `test_imu`) gera pegar, pousar, deitar, levantar, sacudir e
   queda livre, aprendendo o "em pé" no primeiro repouso. Na placa saíram
   certos pegar, pousar, sacudir, deitar (88°) e levantar (0°); batida na
-  mesa não conta. Falta: validar queda livre, ver se pousar na mão parada
-  dispara à toa e ligar os eventos como fontes do árbitro (pegar acorda,
-  deitar dorme). Na cabeça fica fora, por causa da vibração dos servos.
+  mesa não conta. No árbitro (`core/nb_body` + `behavior/body_modifier`):
+  deitar dorme (só a partir do repouso, nunca corta conversa), pegar ou
+  levantar acorda (pegado dormindo faz cara de surpresa, acordado de
+  curiosidade), sacudir faz tontura por 2,5 s e queda livre faz susto, como
+  reflexo. Validado na placa: deitar → dorme, pegar → acorda, duas vezes.
+  A sacudida forte dava queda livre falsa no vale de cada balanço; agora a
+  queda é ignorada até 400 ms depois de um pico. Falta: queda real no
+  travesseiro, deitar de novo depois de pegar deitado, e ver se pousar na
+  mão parada dispara à toa. O "em pé" é aprendido no primeiro repouso:
+  ligar o robô deitado inverte a referência. Na cabeça fica fora, por causa da vibração dos servos.
 - [ ] **Ferramentas MCP novas** (nenhuma escrita; toda escrita passa pelo
   árbitro e, no movimento, pelo `motion_safety`):
   - leitura: `self.device.status` **[feito, `mcp/device_tools`]** (conexão,

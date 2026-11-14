@@ -174,6 +174,6 @@ void ImuService::Run() {
         if (event == NB_IMU_NONE) continue;
         const float tilt = nb_imu_tilt_deg(&imu_);
         ESP_LOGI(TAG, "%s (tilt %.0f deg)", nb_imu_event_name(event), tilt);
-        if (listener_) listener_(event, tilt);
+        if (listener_) listener_(event, tilt, nb_imu_is_lying(&imu_));
     }
 }

@@ -22,6 +22,7 @@ nb_imu_config_t nb_imu_default_config(void) {
         .fall_g = 0.35f,
         .fall_ms = 60,
         .fall_rearm_g = 0.8f,
+        .fall_after_peak_ms = 400,
         .lowpass_alpha = 0.1f,
     };
     return cfg;
@@ -72,6 +73,11 @@ static nb_imu_event_t check_fall(nb_imu_t *imu, float mag, uint32_t now_ms) {
     if (!imu->falling) {
         imu->falling = true;
         imu->fall_since_ms = now_ms;
+    }
+    // Each swing of a shake dips near 0 g right after a peak; a drop starts
+    // from a hand or a table, not from a hard jolt.
+    if (imu->have_peak && now_ms - imu->last_peak_ms < c->fall_after_peak_ms) {
+        return NB_IMU_NONE;
     }
     if (imu->fall_armed && now_ms - imu->fall_since_ms >= c->fall_ms) {
         imu->fall_armed = false;
@@ -153,6 +159,10 @@ nb_imu_event_t nb_imu_update(nb_imu_t *imu, const float acc[3], const float gyro
 
     // The first readings after power-up are zeros until the sensor has data;
     // a fall before the first rest would be that, not a drop.
+    if (mag > 1.0f + c->shake_g) {
+        imu->have_peak = true;
+        imu->last_peak_ms = now_ms;
+    }
     nb_imu_event_t fast = check_fall(imu, mag, now_ms);
     if (imu->state == NB_IMU_SETTLING && fast == NB_IMU_FREE_FALL) {
         fast = NB_IMU_NONE;
@@ -197,6 +207,8 @@ float nb_imu_tilt_deg(const nb_imu_t *imu) {
 }
 
 bool nb_imu_has_reference(const nb_imu_t *imu) { return imu->state != NB_IMU_SETTLING; }
+
+bool nb_imu_is_lying(const nb_imu_t *imu) { return imu->lying; }
 
 const char *nb_imu_event_name(nb_imu_event_t event) {
     switch (event) {
