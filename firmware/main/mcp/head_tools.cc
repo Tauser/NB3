@@ -123,13 +123,13 @@ void RegisterHeadTools(MotionService& motion, HeadBehavior& head) {
         "Turn the robot's own head to look in a direction, and keep it there. yaw_deg is left "
         "and right from the robot's point of view (positive = the robot's left, negative = its "
         "right); pitch_deg is up and down (positive = up). 0, 0 is straight ahead. The head "
-        "reaches about 30 degrees to each side and 15 up or down; a bigger angle stops at the "
+        "reaches about 85 degrees to each side, 65 up and 10 down; a bigger angle stops at the "
         "limit (the reply says so). Use it when the user asks the robot to look somewhere "
         "(\"olha pra esquerda\", \"olha pra cima\", \"olha pra mim\" = 0, 0) or to turn toward "
         "something while talking. The robot's safety may refuse or stop any move: then the "
         "reply says why; do not insist.",
         PropertyList({Property("yaw_deg", kPropertyTypeInteger, 0, -90, 90),
-                      Property("pitch_deg", kPropertyTypeInteger, 0, -60, 60)}),
+                      Property("pitch_deg", kPropertyTypeInteger, 0, -15, 70)}),
         [&motion, &head](const PropertyList& p) -> ReturnValue {
             return Move(motion, head, NB_HEAD_LOOK, static_cast<float>(p["yaw_deg"].value<int>()),
                         static_cast<float>(p["pitch_deg"].value<int>()), 1);

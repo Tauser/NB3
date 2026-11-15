@@ -79,6 +79,13 @@
 #define SERVO_TILT_CENTER 512
 #define SERVO_PAN_SIGN    1
 #define SERVO_TILT_SIGN   1
+// Safe range, in degrees from straight ahead, 5 degrees short of the joint
+// stops in the CAD (pan +-90, tilt 70 up and 15 down) so a servo never drives
+// into a stop. Converted with the conservative 0.3125 deg/count, a real
+// 0.293 lands a little shorter still: pan 240..784, tilt 480..720.
+#define SERVO_PAN_LIMIT_DEG     85.0f
+#define SERVO_TILT_UP_LIMIT_DEG 65.0f
+#define SERVO_TILT_DOWN_LIMIT_DEG 10.0f
 
 // JD9853 2.01" 240x296 on SPI2. CS/MOSI/CLK are the SPI2 IOMUX pins, so the
 // clock can go past the 40 MHz limit of the GPIO matrix. 80 MHz is clean on

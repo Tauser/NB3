@@ -655,10 +655,16 @@ A fazer:
    a IA leu o status e explicou; "já soltei" → recover aceito; o pan tinha
    ficado em 342, a próxima armação esperou até ele voltar e armou sozinha
    em 518.
-3. [ ] **Calibração em bancada** (espera a cabeça montada; até lá valem os
-   limites provisórios pan 410–614, tilt 461–563): graus por contagem (0,3125 do StackChan ou
-   0,293 da especificação), centro e limites reais de pan e tilt, e os
-   limiares novos (tensão 4,5–6,5 V, rastreamento 20 contagens/1,5 s,
+3. [~] **Calibração em bancada** (espera a cabeça montada). Limites a
+   partir das juntas do CAD (15/11): pan ±90°, tilt 70° para cima e 15°
+   para baixo; o firmware fica 5° antes de cada batente (pan ±85° =
+   240–784, tilt 65° para cima e 10° para baixo = 480–720), em graus no
+   `config.h` e convertidos a 0,3125°/contagem, o fator mais conservador.
+   Na placa, sem a cabeça: armou e segurou em pan 512, tilt 515. Falta,
+   com a cabeça montada: sentido do tilt (se estiver invertido, "para
+   cima" vai contra o batente de baixo e o safety corta), graus por
+   contagem (0,3125 do StackChan ou 0,293 da especificação), centro real e
+   os limiares novos (tensão 4,5–6,5 V, rastreamento 20 contagens/1,5 s,
    feedback 300 ms).
 4. [x] **Ferramentas MCP de movimento** (`core/nb_head_gesture`,
    `mcp/head_tools`): `self.head.look` (yaw/pitch do ponto de vista do

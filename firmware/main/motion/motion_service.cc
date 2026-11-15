@@ -1,5 +1,7 @@
 #include "motion_service.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 #include <esp_log.h>
@@ -30,6 +32,24 @@ bool Reached(uint32_t now, uint32_t due) {
     return static_cast<int32_t>(now - due) >= 0;
 }
 
+// Signed degrees to counts from the centre (nb_scs_deg_to_counts takes only
+// positive angles).
+int DegToCounts(float deg) {
+    const int counts = static_cast<int>(nb_scs_deg_to_counts(std::fabs(deg)));
+    return deg < 0.0f ? -counts : counts;
+}
+
+// One axis's safe range from degrees around its centre; the sign says which
+// way the servo turns, so the lower count may be either end.
+void SetLimit(nb_motion_safety_cfg_t* cfg, nb_motion_safety_axis_t axis, int center, int sign,
+              float low_deg, float high_deg) {
+    const int a = center + sign * DegToCounts(low_deg);
+    const int b = center + sign * DegToCounts(high_deg);
+    const int top = static_cast<int>(NB_SCS_POSITION_MAX);
+    cfg->pos_min[axis] = static_cast<uint16_t>(std::clamp(std::min(a, b), 0, top));
+    cfg->pos_max[axis] = static_cast<uint16_t>(std::clamp(std::max(a, b), 0, top));
+}
+
 }  // namespace
 
 MotionService::MotionService(uint8_t pan_id, uint8_t tilt_id, SoundBank* sounds)
@@ -37,7 +57,11 @@ MotionService::MotionService(uint8_t pan_id, uint8_t tilt_id, SoundBank* sounds)
       sounds_(sounds) {
     ids_[NB_MOTION_SAFETY_AXIS_PAN] = pan_id;
     ids_[NB_MOTION_SAFETY_AXIS_TILT] = tilt_id;
-    const nb_motion_safety_cfg_t cfg = nb_motion_safety_default_cfg();
+    nb_motion_safety_cfg_t cfg = nb_motion_safety_default_cfg();
+    SetLimit(&cfg, NB_MOTION_SAFETY_AXIS_PAN, SERVO_PAN_CENTER, SERVO_PAN_SIGN,
+             -SERVO_PAN_LIMIT_DEG, SERVO_PAN_LIMIT_DEG);
+    SetLimit(&cfg, NB_MOTION_SAFETY_AXIS_TILT, SERVO_TILT_CENTER, SERVO_TILT_SIGN,
+             -SERVO_TILT_DOWN_LIMIT_DEG, SERVO_TILT_UP_LIMIT_DEG);
     nb_motion_safety_init(&safety_, &cfg);
     nb_bus_backoff_init(&backoff_, &kBackoff);
     // The head's limits are the safety's: a plan never asks what the veto

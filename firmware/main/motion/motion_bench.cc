@@ -13,9 +13,9 @@ struct Step {
     uint16_t pan, tilt;
 };
 
-// Inside the default limits (pan 410..614, tilt 461..563), well short of them.
+// Inside the safe range (pan 240..784, tilt 480..720), well short of it.
 constexpr Step kSteps[] = {
-    {512, 512}, {460, 512}, {564, 512}, {512, 480}, {512, 544}, {512, 512},
+    {512, 512}, {460, 512}, {564, 512}, {512, 496}, {512, 544}, {512, 512},
 };
 constexpr uint16_t kMoveMs = 800;
 constexpr uint32_t kStepGapMs = 2000;
