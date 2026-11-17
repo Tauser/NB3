@@ -4,7 +4,14 @@ Etapas, prova de sucesso de cada uma e onde o projeto está. Atualizado a cada
 entrega; a fonte da verdade do código é o git (`git log`), aqui fica o
 andamento em linguagem de produto.
 
-**Atualizado em:** 2026-11-14 — tela nova JD9853 2,01" na placa (D-028);
+**Atualizado em:** 2026-11-17 — o patch do xiaozhi volta o Wi-Fi para
+power-save baixo quando abrir o canal de áudio falha (`366f47e`); antes, o
+rádio ficava em desempenho máximo até a próxima conversa. Correção trazida do
+StackChan v1.6.2, que agora usa a mesma base (IDF 6.1 + xiaozhi v2.5.2).
+Validado no `fetch_repos.py` e no build; falta ver na placa, com a rede
+derrubada no meio da conexão.
+
+**Antes, em 2026-11-14:** tela nova JD9853 2,01" na placa (D-028);
 chegaram também o mic ICS-43434 (ligado e medido em 14/11: alcance de ~4 m
 em quarto quieto) e o IMU BMI270, ligado e lendo eventos em 14/11.
 
