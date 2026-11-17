@@ -38,7 +38,7 @@ index 6a7c0fb..1df40c4 100644
          To work properly, device-side AEC requires a clean output reference path from the speaker signal and physical acoustic isolation between the microphone and speaker.
  
 diff --git a/main/application.cc b/main/application.cc
-index 31de205..35bf21b 100644
+index 31de205..c1df20c 100644
 --- a/main/application.cc
 +++ b/main/application.cc
 @@ -490,12 +490,14 @@
@@ -64,7 +64,23 @@ index 31de205..35bf21b 100644
                      Schedule([display, message = std::string(text->valuestring),
                                glyphs = std::move(glyphs), bpp]() {
                          display->AddTextGlyphs(glyphs, bpp);
-@@ -1003,6 +1006,8 @@
+@@ -833,6 +836,7 @@
+         if (!protocol_->OpenAudioChannel()) {
+             // Return to idle so the device is not stuck in the connecting
+             // state (not every failure path reports a network error)
++            board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+             SetDeviceState(kDeviceStateIdle);
+             return;
+         }
+@@ -970,6 +974,7 @@
+             // Return to idle so the device is not stuck in the connecting
+             // state (not every failure path reports a network error), and
+             // wake word detection is re-enabled by the idle state handler.
++            board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
+             SetDeviceState(kDeviceStateIdle);
+             return;
+         }
+@@ -1003,6 +1008,8 @@
      auto display = board.GetDisplay();
      auto led = board.GetLed();
      led->OnStateChanged();
