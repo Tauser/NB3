@@ -422,6 +422,12 @@ void MotionService::Run() {
         }
         if (faulted) {
             plan_ = {};
+            {
+                // A plan queued just before the trip was planned from where the
+                // head was then; after a recover it would move unasked.
+                std::lock_guard<std::mutex> lock(mutex_);
+                plan_pending_ = false;
+            }
             if (torque_on_ && use_bus) {
                 torque_on_ = !Release();  // tried again every cycle until both are free
             }
