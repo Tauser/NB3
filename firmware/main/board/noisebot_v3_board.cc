@@ -19,6 +19,7 @@
 #include "behavior/reminder_service.h"
 #include "behavior/sound_bank.h"
 #include "mcp/device_tools.h"
+#include "mcp/network_tools.h"
 #include "mcp/reminder_tools.h"
 #include "mcp/sound_tools.h"
 #include "mcp/panel_tools.h"
@@ -496,7 +497,9 @@ public:
         static CpuReport cpu_report(display_);
         static FaceQuiz face_quiz(arbiter_, display_);  // bench builds only
         face_quiz.Start();
-        static LinkMonitor link(display_, &sounds);
+        static NetDiag net_diag;
+        static LinkMonitor link(display_, &sounds, &net_diag);
+        RegisterNetworkTools(net_diag);
         RegisterDeviceTools(link, energy, behavior_, store_, ResetReasonName(esp_reset_reason()));
         RegisterSoundTools(sounds);
         static ReminderService reminders(clock_, arbiter_, display_, head, link, sounds);

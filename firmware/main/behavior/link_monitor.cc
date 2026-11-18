@@ -3,6 +3,8 @@
 #include <esp_log.h>
 #include <esp_netif.h>
 
+#include <string>
+
 #include "application.h"
 
 #define TAG "Link"
@@ -13,6 +15,7 @@ constexpr uint64_t kTickPeriodUs = 1000 * 1000;
 constexpr uint32_t kRepeatMs = 20 * 1000;
 constexpr uint32_t kReminderMs = 5 * 60 * 1000;
 constexpr int kBannerMs = 10000;
+constexpr uint32_t kProbeEveryMs = 60 * 1000;
 
 uint32_t NowMs() {
     return static_cast<uint32_t>(esp_timer_get_time() / 1000);
@@ -27,8 +30,8 @@ bool WifiUp() {
 
 }  // namespace
 
-LinkMonitor::LinkMonitor(FaceDisplay* display, SoundBank* sounds)
-    : display_(display), sounds_(sounds) {
+LinkMonitor::LinkMonitor(FaceDisplay* display, SoundBank* sounds, NetDiag* net)
+    : display_(display), sounds_(sounds), net_(net) {
     nb_link_init(&link_, NowMs());
     if (display_ != nullptr) {
         errors_seen_ = display_->ErrorsSeen();
@@ -59,17 +62,71 @@ void LinkMonitor::Announce(nb_link_state_t state) {
         return;
     }
     switch (state) {
-        case NB_LINK_NO_WIFI:
-            display_->ShowNotification("Sem Wi-Fi: toque, lembretes e cabeça continuam", kBannerMs);
+        case NB_LINK_NO_WIFI: {
+            const char* why = net_ != nullptr
+                                  ? nb_wifi_cause_text(nb_wifi_cause_from_reason(net_->LastReason()))
+                                  : "";
+            if (why[0] != '\0') {
+                display_->ShowNotification(std::string("Sem Wi-Fi: ") + why, kBannerMs);
+            } else {
+                display_->ShowNotification("Sem Wi-Fi: toque, lembretes e cabeça continuam",
+                                           kBannerMs);
+            }
             break;
-        case NB_LINK_NO_SERVER:
-            display_->ShowNotification("Sem conexão com o servidor: o resto continua", kBannerMs);
+        }
+        case NB_LINK_NO_SERVER: {
+            const char* why = nb_net_verdict_text(verdict_said_);
+            if (why[0] != '\0') {
+                display_->ShowNotification(std::string("Sem servidor: ") + why, kBannerMs);
+            } else {
+                display_->ShowNotification("Sem conexão com o servidor: o resto continua",
+                                           kBannerMs);
+            }
             break;
+        }
         case NB_LINK_ONLINE:
             display_->ShowNotification("Conectado de novo", kBannerMs / 2);
             break;
         default:
             break;
+    }
+}
+
+// Never connected since boot: xiaozhi keeps retrying and later opens its own
+// Wi-Fi setup, so only a cause a person can fix is said, once per cause. One
+// failed attempt is not enough: a router often misses the first scan.
+void LinkMonitor::ExplainStarting() {
+    if (net_ == nullptr || display_ == nullptr || net_->Disconnects() < 2) {
+        return;
+    }
+    const nb_wifi_cause_t cause = nb_wifi_cause_from_reason(net_->LastReason());
+    if (cause == starting_cause_said_ || cause == NB_WIFI_CAUSE_OTHER ||
+        nb_wifi_cause_text(cause)[0] == '\0') {
+        return;
+    }
+    starting_cause_said_ = cause;
+    display_->ShowNotification(std::string("Wi-Fi: ") + nb_wifi_cause_text(cause), kBannerMs);
+}
+
+// No server with the Wi-Fi up: probe now and every minute; a new finding is
+// said at once, without counting as one of the repeats.
+void LinkMonitor::FollowProbe(uint32_t now_ms) {
+    if (net_ == nullptr) {
+        return;
+    }
+    if (!probe_asked_ || now_ms - probe_asked_ms_ >= kProbeEveryMs) {
+        net_->RequestProbe();
+        probe_asked_ = true;
+        probe_asked_ms_ = now_ms;
+    }
+    const NetDiag::Snapshot snap = net_->Read();
+    if (snap.probe_revision == probe_seen_ || snap.probe_done_ms < probe_asked_ms_) {
+        return;  // nothing new, or a result from before this episode
+    }
+    probe_seen_ = snap.probe_revision;
+    if (snap.verdict != verdict_said_) {
+        verdict_said_ = snap.verdict;
+        Announce(NB_LINK_NO_SERVER);
     }
 }
 
@@ -101,6 +158,15 @@ void LinkMonitor::Tick() {
         } else {
             offline_notices_ = 0;
         }
+        if (link_.state != NB_LINK_NO_SERVER) {
+            probe_asked_ = false;
+            verdict_said_ = NB_NET_VERDICT_UNKNOWN;
+        }
+    }
+    if (link_.state == NB_LINK_STARTING) {
+        ExplainStarting();
+    } else if (link_.state == NB_LINK_NO_SERVER) {
+        FollowProbe(now);
     }
     if (display_ != nullptr) {
         display_->SetNetDown(link_.state == NB_LINK_NO_WIFI || link_.state == NB_LINK_NO_SERVER);
