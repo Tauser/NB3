@@ -4,12 +4,27 @@ Etapas, prova de sucesso de cada uma e onde o projeto está. Atualizado a cada
 entrega; a fonte da verdade do código é o git (`git log`), aqui fica o
 andamento em linguagem de produto.
 
-**Atualizado em:** 2026-11-17 — o patch do xiaozhi volta o Wi-Fi para
-power-save baixo quando abrir o canal de áudio falha (`366f47e`); antes, o
-rádio ficava em desempenho máximo até a próxima conversa. Correção trazida do
-StackChan v1.6.2, que agora usa a mesma base (IDF 6.1 + xiaozhi v2.5.2).
-Validado no `fetch_repos.py` e no build; falta ver na placa, com a rede
-derrubada no meio da conexão.
+**Atualizado em:** 2026-11-17 — melhorias trazidas do StackChan v1.6.2, que
+agora usa a mesma base (IDF 6.1 + xiaozhi v2.5.2). Tudo validado em host-tests
+(47/47) e build; nada gravado na placa ainda.
+- O patch do xiaozhi volta o Wi-Fi para power-save baixo quando abrir o canal
+  de áudio falha (`366f47e`); antes, o rádio ficava em desempenho máximo até a
+  próxima conversa. Falta ver na placa, derrubando a internet e clicando no
+  BOOT ou falando a wake word.
+- O aviso de rede diz por que caiu (`99868c0`, `eac091e`): "Sem Wi-Fi: o
+  roteador recusou a senha", "sinal fraco demais", "rede não encontrada"...
+  pelo motivo de desconexão do driver; com Wi-Fi e sem servidor, um teste de
+  DNS e TCP até o servidor de OTA e o de conversa (task própria, a cada minuto
+  enquanto durar) diz se é DNS ou servidor fora. No boot, uma causa clara que
+  se repete é avisada uma vez. Falta ver na placa: senha errada, roteador
+  desligado e internet cortada com o Wi-Fi de pé.
+- Ferramenta MCP `self.network.status` (`eac091e`): sinal em dBm e qualidade,
+  quedas desde o boot e a causa da última, e o último teste dos servidores;
+  nunca espera o teste. Falta validar por voz ("como está o Wi-Fi?").
+- Motion: o FAULT descarta também o plano que estava na fila (`a384df0`); antes
+  um plano pedido logo antes do trip rodava depois do recover. O resto da
+  ideia do StackChan (retomar do ângulo real) já era assim: o `Hold()` pré-carrega
+  a posição lida e os planos partem dela.
 
 **Antes, em 2026-11-14:** tela nova JD9853 2,01" na placa (D-028);
 chegaram também o mic ICS-43434 (ligado e medido em 14/11: alcance de ~4 m
@@ -1010,7 +1025,9 @@ trilho lógico) e ids conhecidos.
     livre; validado por voz em 04/11: respondeu se estava conectado e há quanto
     tempo estava ligado; a primeira versão reiniciava a placa por um lambda que
     guardava por referência o texto do motivo do reset, corrigido capturando por
-    valor), `self.device.diagnostics` (CPU, fps, servos, toque),
+    valor), `self.network.status` **[feito, `mcp/network_tools`, 17/11; falta
+    validar por voz]** (sinal, última queda e causa, teste dos servidores),
+    `self.device.diagnostics` (CPU, fps, servos, toque),
     `self.clock.get`, `self.memory.stats`;
   - luz: `self.leds.set` (cor e efeito por tempo limitado) e
     **`self.leds.set_brightness`** (potência dos LEDs de humor, hoje fixa em
