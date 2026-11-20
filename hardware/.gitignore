@@ -1,0 +1,11 @@
+# KiCad local state and backups
+*.kicad_prl
+fp-info-cache
+*-backups/
+# routing work files and logs
+route/
+logs/
+# generated outputs: rebuilt by the tools/ scripts and kicad-cli
+3d/
+fab/
+__pycache__/

@@ -783,15 +783,59 @@ trilho lógico) e ids conhecidos.
 
 ## Etapa 6 — corpo e acústica — não iniciada
 
+- [~] Placas do corpo (KiCad em `hardware/`). Em 19/11 a placa-mãe única
+  com o DevKit foi trocada por duas placas (D-031): cérebro na cabeça e
+  energia na base. Boost e servos revistos contra a StackChan (D-032): ILIM
+  270k, chave DMP3013SFV, INA226 nos servos, corte do VM por hardware
+  (trava de falha 74LVC1G74, watchdog TPS3828 no EN, PTC). Em 19/11 a
+  divisão de periféricos passou para o modelo da StackChan, sem IR e NFC
+  (D-034): cabeça v0.2 (`hardware/placa-cabeca`) com portas A/B/C de 5 V,
+  dois microfones, BMI270 + BMM150, LTR-553, RTC PCF8563 e XCLK da câmera
+  por oscilador, pinos na D-033; base v0.3 (`hardware/placa-mae`) com
+  CH32V003 no lugar do MCP23017, toque de 3 áreas por AT42QT1070, sem IMU;
+  pescoço de 15 vias sem LEDs nem botão (conferido pino a pino entre J15 e
+  J1); placa de portas só com o USB-C de carga. ERC das três placas sem
+  erros, sem redes de um pino só. Falta:
+  - tela em fita a definir (conector definitivo e backlight);
+  - definir a janela do LTR-553 na frente (footprint desenhado em 20/11
+    pelo datasheet: emissor no lado dos pinos 4/5);
+  - conferir no datasheet: Rs do AT42QT1070, lado dos contatos do FH12 com
+    a fita da câmera, oscilador de 20 MHz com o OV2640;
+  - conferir o stall dos SCS0009 contra o ILIM e o PTC (medir na bancada);
+  - bateria (3,7 V, 3000 mAh, 73 x 55 x 5 mm, já em mãos): a proteção só
+    pode cortar acima de ~6 A de pico (boost até ~4,4 A + SYS ~1,5 A);
+    descobrir pela etiqueta e pelos CIs da placa de proteção;
+  - firmware do CH32V003 (registradores I2C, LEDs, botões, EN do ESP,
+    watchdog só a pedido do ESP; gravado uma vez pelo SWIO com um
+    WCH-LinkE, depois com bootloader I2C atualizado pelo próprio ESP, como
+    os coprocessadores de produtos comerciais) e do `motion_safety` para o hardware novo
+    (alerta do INA226, alimentar o watchdog a cada ~300 ms, liberar a
+    trava só no reset explícito);
+  - layout v0 das três placas em 20/11 (`gen_pcb.py` posiciona: conectores
+    nas bordas e CIs fixos, passivos encaixados perto do CI;
+    `fanout_pcb.py` puxa via de cada pad de GND e do BMM150 antes do
+    Freerouting; `route_pcb.py` roteia). Base 73 x 65 mm e cabeça
+    68 x 54 mm, 4 camadas; antena do módulo para fora da borda de cima da
+    cabeça. Placa de portas 100% roteada. Base e cabeça sem violação de
+    fabricação, mas com 3 e 4 ligações em aberto (base: BOOST_BOOT,
+    BOOST_EN, SPK_N; cabeça: CAM_HREF, CAM_Y7, TP_RST e SCL do BMM150),
+    a fechar à mão ou com outro ajuste de posicionamento. Falta ainda:
+    tamanho e furos da cabeça contra a carcaça e a tela, alargar o caminho
+    de corrente dos servos (VM a 0,4 mm hoje) com polígonos e revisar o
+    posicionamento antes de gerar Gerber. STEP das três placas em
+    `hardware/3d` para a modelagem; peças sem modelo na biblioteca do KiCad
+    (conector do pescoço, USB-C, microSD, servos, indutores, PTC, QFNs,
+    LTR-553) entram como caixa do contorno do corpo com a altura do
+    datasheet (`box_models.py`).
 - [ ] Placa carrier e case com acústica tratada (mic longe do alto-falante e
   do ventilador, vedação do furo do mic).
 - [ ] Decidir AEC: desligado por enquanto (D-024), porque a fala do usuário
   chegava em pedaços ao servidor e interromper passa a exigir o botão BOOT. A
   referência por software (D-021) continua disponível; codec com loopback
   (ES7210/ES8311) ou CoreS3 só se o corpo trouxer eco que ela não segure.
-- [ ] Dois mics só com geometria fixa definida pelo corpo. Pinos já
-  escolhidos (D-019): o segundo INMP441 divide DIN 39, BCLK 40 e WS 41 com o
-  primeiro, no outro slot (L/R em 3,3 V); sem pino novo. Muda a captura
+- [ ] Dois mics só com geometria fixa definida pelo corpo. Na placa da
+  cabeça já estão os dois conectores (D-034): o segundo mic divide DIN 39,
+  BCLK 40 e WS 41 com o primeiro, no outro slot (L/R em 3,3 V); sem pino novo. Muda a captura
   para estéreo e o pipeline de wake word do esp-sr. Antes, medir um mic de
   outra origem (etapa 0).
 - [~] Tela da cabeça (pan-tilt): **JD9853 2,01" 240x296** instalada e
