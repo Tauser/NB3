@@ -954,7 +954,9 @@ trilho lógico) e ids conhecidos.
   e, na volta, a duração e quantas respostas o robô deu. BOOT e lembrete
   marcam antes de pedir a conversa; repouso → conectando sem marca é o wake
   word; pular o conectando é o servidor (`tts start`/`notify`). 12
-  host-tests (`test_talk_origin`); firmware compilado, não gravado.
+  host-tests (`test_talk_origin`). Validado na placa em 20/11: "Nexo" →
+  `from wake` (média 233, só 4 acima do cutoff 229), fim com 107,5 s e 4
+  respostas; clique de 105 ms no BOOT → `from button`.
   - Falta: gravar, deixar o log da COM5 rodando e, a cada conversa não
     pedida, ver a origem. `wake` → olhar a média do `Detected "Nexo"`
     (o modelo em uso é o anterior, sem ROC medida para o cutoff 0,90);
