@@ -8,6 +8,7 @@
 #include "behavior/behavior_modifier.h"
 #include "behavior/expression_arbiter.h"
 #include "behavior/mood_modifier.h"
+#include "behavior/talk_origin.h"
 #include "device_state.h"
 #include "memory/memory_service.h"
 #include "led/led.h"
@@ -22,11 +23,12 @@
 // Entering listening and faults also reach the mood. While listening, xiaozhi
 // reports the state again on every voice-activity change, so only a change
 // of state counts for the mood. A conversation, from leaving idle to coming
-// back to it, becomes an episode of the memory with what it did to the mood.
+// back to it, becomes an episode of the memory with what it did to the mood,
+// and TalkOrigin logs where it came from.
 class StateLed : public Led {
 public:
     StateLed(Led& status_led, ExpressionArbiter& arbiter, MoodModifier& mood,
-             BehaviorModifier& behavior, MemoryService& memory);
+             BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin);
     ~StateLed();
 
     StateLed(const StateLed&) = delete;
@@ -43,6 +45,7 @@ private:
     MoodModifier& mood_;
     BehaviorModifier& behavior_;
     MemoryService& memory_;
+    TalkOrigin& talk_origin_;
     uint32_t conversation_start_ms_ = 0;  // 0 = not in a conversation
     DeviceState last_state_ = kDeviceStateUnknown;
     std::atomic<bool> heard_voice_{false};  // the person spoke in this listening turn

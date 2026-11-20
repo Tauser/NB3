@@ -30,6 +30,7 @@
 #include "behavior/behavior_modifier.h"
 #include "behavior/expression_arbiter.h"
 #include "behavior/state_led.h"
+#include "behavior/talk_origin.h"
 #include "behavior/energy_modifier.h"
 #include "behavior/initiative_modifier.h"
 #include "behavior/mood_lights.h"
@@ -342,6 +343,7 @@ private:
     ClockService clock_;
     MemoryService memory_{store_, clock_, mood_};
     AudioLevels audio_levels_;
+    TalkOrigin talk_origin_;
     FaceDisplay* display_ = nullptr;
     static constexpr uint32_t kMissingReminderMs = 5 * 60 * 1000;
     int missing_notices_ = 0;           // store task only
@@ -439,6 +441,7 @@ private:
                          BOOT_BUTTON_SETUP_HOLD_MS);
                 return;
             }
+            talk_origin_.Mark(NB_TALK_FROM_BUTTON);
             app.ToggleChatState();
         });
     }
@@ -502,7 +505,8 @@ public:
         RegisterNetworkTools(net_diag);
         RegisterDeviceTools(link, energy, behavior_, store_, ResetReasonName(esp_reset_reason()));
         RegisterSoundTools(sounds);
-        static ReminderService reminders(clock_, arbiter_, display_, head, link, sounds);
+        static ReminderService reminders(clock_, arbiter_, display_, head, link, sounds,
+                                         talk_origin_);
         RegisterReminderTools(reminders);
         static MoodLights mood_lights(MOOD_LED_GPIO, MOOD_LED_COUNT, MOOD_LED_MAX_BRIGHTNESS,
                                       arbiter_, audio_levels_);
@@ -513,7 +517,7 @@ public:
 
     Led* GetLed() override {
         static SingleLed status_led(BUILTIN_LED_GPIO);
-        static StateLed led(status_led, arbiter_, mood_, behavior_, memory_);
+        static StateLed led(status_led, arbiter_, mood_, behavior_, memory_, talk_origin_);
         return &led;
     }
 

@@ -36,9 +36,9 @@ std::string LateText(int64_t late_s) {
 
 ReminderService::ReminderService(ClockService& clock, ExpressionArbiter& arbiter,
                                  FaceDisplay* display, HeadBehavior& head, const LinkMonitor& link,
-                                 SoundBank& sounds)
+                                 SoundBank& sounds, TalkOrigin& talk_origin)
     : clock_(clock), arbiter_(arbiter), display_(display), head_(head), link_(link),
-      sounds_(sounds) {
+      sounds_(sounds), talk_origin_(talk_origin) {
     nb_reminders_init(&reminders_);
     Load();
     // Room for the fired list and the encoded blob on the stack.
@@ -115,6 +115,7 @@ void ReminderService::Ring(const nb_reminder_fired_t& fired) {
     // Online and quiet: the AI says it. Otherwise the sound and the banner
     // are the reminder (a try offline would only cover it with an error).
     if (link_.Online() && app.GetDeviceState() == kDeviceStateIdle) {
+        talk_origin_.Mark(NB_TALK_FROM_REMINDER);
         app.WakeWordInvoke(std::string("Lembrete agora: ") + fired.text + late);
     }
 }

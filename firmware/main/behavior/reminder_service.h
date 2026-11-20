@@ -11,6 +11,7 @@
 #include "behavior/head_behavior.h"
 #include "behavior/link_monitor.h"
 #include "behavior/sound_bank.h"
+#include "behavior/talk_origin.h"
 #include "core/nb_reminder.h"
 #include "face/face_display.h"
 #include "memory/clock_service.h"
@@ -24,7 +25,8 @@
 class ReminderService {
 public:
     ReminderService(ClockService& clock, ExpressionArbiter& arbiter, FaceDisplay* display,
-                    HeadBehavior& head, const LinkMonitor& link, SoundBank& sounds);
+                    HeadBehavior& head, const LinkMonitor& link, SoundBank& sounds,
+                    TalkOrigin& talk_origin);
     ~ReminderService();
 
     ReminderService(const ReminderService&) = delete;
@@ -52,6 +54,7 @@ private:
     HeadBehavior& head_;
     const LinkMonitor& link_;
     SoundBank& sounds_;
+    TalkOrigin& talk_origin_;
     std::mutex mutex_;
     nb_reminders_t reminders_;
     TaskHandle_t task_ = nullptr;

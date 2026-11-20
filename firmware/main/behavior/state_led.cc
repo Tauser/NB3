@@ -33,9 +33,9 @@ bool IsConnecting(DeviceState state) {
 }  // namespace
 
 StateLed::StateLed(Led& status_led, ExpressionArbiter& arbiter, MoodModifier& mood,
-                   BehaviorModifier& behavior, MemoryService& memory)
+                   BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin)
     : status_led_(status_led), arbiter_(arbiter), mood_(mood), behavior_(behavior),
-      memory_(memory) {
+      memory_(memory), talk_origin_(talk_origin) {
     esp_timer_create_args_t args = {};
     args.callback = OnThinkTimer;
     args.arg = this;
@@ -79,6 +79,7 @@ void StateLed::OnStateChanged() {
     const bool entered = state != last_state_;
     last_state_ = state;
     behavior_.OnDevice(state);
+    talk_origin_.OnState(state);
     if (entered) {
         const uint32_t now = static_cast<uint32_t>(esp_timer_get_time() / 1000);
         if (state == kDeviceStateListening || state == kDeviceStateSpeaking) {

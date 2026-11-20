@@ -948,6 +948,18 @@ trilho lógico) e ids conhecidos.
   ("sem nexo", "anexo", "complexo"; um possível disparo sem fala aos 44 s
   da captura, sem a linha da detecção no log), outras vozes e distância de
   3 m; depois retreinar com gravações reais e negativos em PT-BR.
+- [~] **Origem de cada conversa no log** (`core/nb_talk_origin`, casca
+  `behavior/talk_origin`): após relato de conversas abertas sem "Nexo", cada
+  saída do repouso loga `TalkOrigin: Conversation from wake|button|reminder|server`
+  e, na volta, a duração e quantas respostas o robô deu. BOOT e lembrete
+  marcam antes de pedir a conversa; repouso → conectando sem marca é o wake
+  word; pular o conectando é o servidor (`tts start`/`notify`). 12
+  host-tests (`test_talk_origin`); firmware compilado, não gravado.
+  - Falta: gravar, deixar o log da COM5 rodando e, a cada conversa não
+    pedida, ver a origem. `wake` → olhar a média do `Detected "Nexo"`
+    (o modelo em uso é o anterior, sem ROC medida para o cutoff 0,90);
+    `button` → pulso do CH343 no GPIO0; conversa longa com várias respostas
+    → resposta à TV ou a outra pessoa na escuta que reabre após cada fala.
 - [x] **`fetch_repos.py` aceita mudança extra no upstream**: agora monta em
   índices git descartáveis a árvore esperada (tag + patch) e a real (com
   staged, não staged e não versionados; ignorados ficam de fora) e exige o
