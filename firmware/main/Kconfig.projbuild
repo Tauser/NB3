@@ -55,6 +55,16 @@ config NB3_BARGE_IN_GATE
         until the local voice detector has heard sustained speech, so the
         server does not cut the reply on a knock or a fan.
 
+config NB3_LISTEN_SILENCE_S
+    int "Close a listening turn after this many seconds of silence (0 = server decides)"
+    default 15
+    range 0 120
+    help
+        After each reply the robot listens again and only the server ends
+        that turn, after about 70 s of silence. With the local voice
+        detector quiet for this long, the device closes the conversation
+        itself. Any voice-activity change restarts the count.
+
 choice NB3_AFE_NS
     prompt "Noise suppression in the AFE"
     default NB3_AFE_NS_WEBRTC

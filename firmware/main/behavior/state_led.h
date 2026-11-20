@@ -7,6 +7,7 @@
 
 #include "behavior/behavior_modifier.h"
 #include "behavior/expression_arbiter.h"
+#include "behavior/listen_timeout.h"
 #include "behavior/mood_modifier.h"
 #include "behavior/talk_origin.h"
 #include "device_state.h"
@@ -24,11 +25,13 @@
 // reports the state again on every voice-activity change, so only a change
 // of state counts for the mood. A conversation, from leaving idle to coming
 // back to it, becomes an episode of the memory with what it did to the mood,
-// and TalkOrigin logs where it came from.
+// and TalkOrigin logs where it came from. ListenTimeout closes a listening
+// turn left in silence.
 class StateLed : public Led {
 public:
     StateLed(Led& status_led, ExpressionArbiter& arbiter, MoodModifier& mood,
-             BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin);
+             BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin,
+             ListenTimeout& listen_timeout);
     ~StateLed();
 
     StateLed(const StateLed&) = delete;
@@ -46,6 +49,7 @@ private:
     BehaviorModifier& behavior_;
     MemoryService& memory_;
     TalkOrigin& talk_origin_;
+    ListenTimeout& listen_timeout_;
     uint32_t conversation_start_ms_ = 0;  // 0 = not in a conversation
     DeviceState last_state_ = kDeviceStateUnknown;
     std::atomic<bool> heard_voice_{false};  // the person spoke in this listening turn

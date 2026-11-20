@@ -962,6 +962,14 @@ trilho lógico) e ids conhecidos.
     (o modelo em uso é o anterior, sem ROC medida para o cutoff 0,90);
     `button` → pulso do CH343 no GPIO0; conversa longa com várias respostas
     → resposta à TV ou a outra pessoa na escuta que reabre após cada fala.
+- [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
+  casca `behavior/listen_timeout`): escutando sem mudança no VAD por
+  `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice
+  for 15 s`). Antes o servidor levava ~70 s e se despedia. 7 host-tests
+  (`test_listen_idle`); firmware compilado, não gravado.
+  - Falta: ver na placa se o VAD fica quieto no silêncio com as ventoinhas
+    (se ficar preso em voz, nada muda) e se não corta quem pensa antes de
+    responder.
 - [x] **`fetch_repos.py` aceita mudança extra no upstream**: agora monta em
   índices git descartáveis a árvore esperada (tag + patch) e a real (com
   staged, não staged e não versionados; ignorados ficam de fora) e exige o

@@ -33,9 +33,11 @@ bool IsConnecting(DeviceState state) {
 }  // namespace
 
 StateLed::StateLed(Led& status_led, ExpressionArbiter& arbiter, MoodModifier& mood,
-                   BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin)
+                   BehaviorModifier& behavior, MemoryService& memory, TalkOrigin& talk_origin,
+                   ListenTimeout& listen_timeout)
     : status_led_(status_led), arbiter_(arbiter), mood_(mood), behavior_(behavior),
-      memory_(memory), talk_origin_(talk_origin) {
+      memory_(memory), talk_origin_(talk_origin),
+      listen_timeout_(listen_timeout) {
     esp_timer_create_args_t args = {};
     args.callback = OnThinkTimer;
     args.arg = this;
@@ -80,6 +82,8 @@ void StateLed::OnStateChanged() {
     last_state_ = state;
     behavior_.OnDevice(state);
     talk_origin_.OnState(state);
+    listen_timeout_.OnState(state,
+                            Application::GetInstance().GetAudioService().IsVoiceDetected());
     if (entered) {
         const uint32_t now = static_cast<uint32_t>(esp_timer_get_time() / 1000);
         if (state == kDeviceStateListening || state == kDeviceStateSpeaking) {

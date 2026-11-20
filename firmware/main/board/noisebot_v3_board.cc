@@ -30,6 +30,7 @@
 #include "behavior/behavior_modifier.h"
 #include "behavior/expression_arbiter.h"
 #include "behavior/state_led.h"
+#include "behavior/listen_timeout.h"
 #include "behavior/talk_origin.h"
 #include "behavior/energy_modifier.h"
 #include "behavior/initiative_modifier.h"
@@ -344,6 +345,7 @@ private:
     MemoryService memory_{store_, clock_, mood_};
     AudioLevels audio_levels_;
     TalkOrigin talk_origin_;
+    ListenTimeout listen_timeout_{CONFIG_NB3_LISTEN_SILENCE_S};
     FaceDisplay* display_ = nullptr;
     static constexpr uint32_t kMissingReminderMs = 5 * 60 * 1000;
     int missing_notices_ = 0;           // store task only
@@ -517,7 +519,8 @@ public:
 
     Led* GetLed() override {
         static SingleLed status_led(BUILTIN_LED_GPIO);
-        static StateLed led(status_led, arbiter_, mood_, behavior_, memory_, talk_origin_);
+        static StateLed led(status_led, arbiter_, mood_, behavior_, memory_, talk_origin_,
+                            listen_timeout_);
         return &led;
     }
 
