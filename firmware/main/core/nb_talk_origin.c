@@ -39,7 +39,7 @@ nb_talk_event_t nb_talk_origin_on_phase(nb_talk_origin_t *t, nb_talk_phase_t pha
     if (previous == NB_TALK_REST) {
         nb_talk_from_t from = take_mark(t, now_ms);
         if (from == NB_TALK_FROM_NONE) {
-            from = phase == NB_TALK_CONNECTING ? NB_TALK_FROM_WAKE : NB_TALK_FROM_SERVER;
+            from = phase == NB_TALK_CONNECTING ? NB_TALK_FROM_UNMARKED : NB_TALK_FROM_SERVER;
         }
         t->from = from;
         t->start_ms = now_ms;
@@ -74,6 +74,7 @@ const char *nb_talk_from_name(nb_talk_from_t from) {
     case NB_TALK_FROM_BUTTON: return "button";
     case NB_TALK_FROM_REMINDER: return "reminder";
     case NB_TALK_FROM_SERVER: return "server";
+    case NB_TALK_FROM_UNMARKED: return "unmarked";
     case NB_TALK_FROM_NONE: break;
     }
     return "none";

@@ -1019,6 +1019,18 @@ trilho lógico) e ids conhecidos.
     (o modelo em uso é o anterior, sem ROC medida para o cutoff 0,90);
     `button` → pulso do CH343 no GPIO0; conversa longa com várias respostas
     → resposta à TV ou a outra pessoa na escuta que reabre após cada fala.
+  - Log no cartão (22/11, pedido do usuário): `memory/talk_log` grava
+    `conversas.log` (log de tamanho fixo de 64 KB, recomeça quando enche)
+    com uma linha por boot (razão do reset), por disparo do "Nexo" (média,
+    aceito ou ignorado por ser a voz do robô) e por início e fim de
+    conversa com a origem, data e hora (ou só o uptime sem relógio). Linhas
+    em `core/nb_talk_log` (host-test `test_talk_log`). O wake word agora
+    marca a conversa como BOOT e lembrete (`MicroWakeWord::SetDetectionSink`),
+    então conectando sem marca virou `unmarked` em vez de ser chamado de
+    `wake`: é o caso a investigar junto com `server` sem `wake` logo antes.
+    Painel web: cartão "Conversas" (ver e baixar, rota `/api/talk-log`).
+    Falta: validar na placa (linhas no cartão, painel) e deixar rodando
+    para pegar uma conversa não pedida.
 - [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
   casca `behavior/listen_timeout`): escutando sem mudança no VAD por
   `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice

@@ -40,9 +40,18 @@ public:
     void OnSpokenText(const std::string& text);
     const std::string& wake_word() const { return wake_word_; }
 
+    // Told every time the detector fires, with its average score, whether
+    // the robot wakes or the firing is ignored as its own voice. Lets the
+    // board mark where a conversation came from and log it. Static because
+    // xiaozhi's AudioService owns the detector; set once at boot, before the
+    // audio starts. Runs in the audio task: it must only queue or mark.
+    static void SetDetectionSink(std::function<void(uint8_t score, bool ignored)> sink);
+
 private:
     void ResetLocked();
     void PushFrame(const uint16_t* values);
+
+    static std::function<void(uint8_t, bool)>& DetectionSink();
 
     std::string wake_word_ = "Nexo";
     std::function<void(const std::string&)> callback_;

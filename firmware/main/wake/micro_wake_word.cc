@@ -165,6 +165,15 @@ bool MicroWakeWord::Initialize() {
     return true;
 }
 
+std::function<void(uint8_t, bool)>& MicroWakeWord::DetectionSink() {
+    static std::function<void(uint8_t, bool)> sink;
+    return sink;
+}
+
+void MicroWakeWord::SetDetectionSink(std::function<void(uint8_t score, bool ignored)> sink) {
+    DetectionSink() = std::move(sink);
+}
+
 void MicroWakeWord::OnWakeWordDetected(std::function<void(const std::string& wake_word)> callback) {
     callback_ = std::move(callback);
 }
@@ -232,8 +241,12 @@ void MicroWakeWord::PushFrame(const uint16_t* values) {
     uint8_t peak = 0;
     const uint8_t probability = interpreter_->output(0)->data.uint8[0];
     switch (nb_wake_detect_step(&detect_, probability, &peak)) {
-    case NB_WAKE_DETECTED:
-        if (own_voice_ || esp_timer_get_time() < own_voice_until_us_) {
+    case NB_WAKE_DETECTED: {
+        const bool ignored = own_voice_ || esp_timer_get_time() < own_voice_until_us_;
+        if (DetectionSink()) {
+            DetectionSink()(peak, ignored);
+        }
+        if (ignored) {
             ESP_LOGI(TAG, "Ignored \"%s\" (average %u/255): the robot is saying it",
                      wake_word_.c_str(), peak);
             break;
@@ -244,6 +257,7 @@ void MicroWakeWord::PushFrame(const uint16_t* values) {
             callback_(wake_word_);
         }
         break;
+    }
     case NB_WAKE_NEAR_MISS:
         ESP_LOGI(TAG, "Near miss: peak %u/255, cutoff %u", peak, (unsigned)kDetectConfig.cutoff);
         break;

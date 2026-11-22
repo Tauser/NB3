@@ -15,6 +15,7 @@
 #include "core/nb_panel_auth.h"
 #include "face/face_display.h"
 #include "memory/store_service.h"
+#include "memory/talk_log.h"
 
 // The web panel: volume, body LEDs, the sounds on the card and the robot's
 // stats, from a browser on the same network. It exists only on request: Open()
@@ -30,6 +31,7 @@ public:
         EnergyModifier& energy;
         BehaviorModifier& behavior;
         StoreService& store;
+        TalkLog& talk_log;
         MoodLights& lights;
         SoundBank& sounds;
         FaceDisplay* display;
@@ -62,6 +64,7 @@ private:
     static esp_err_t Led(httpd_req_t* req);
     static esp_err_t ListFiles(httpd_req_t* req);
     static esp_err_t GetFile(httpd_req_t* req);
+    static esp_err_t GetTalkLog(httpd_req_t* req);
     static esp_err_t PutFile(httpd_req_t* req);
     static esp_err_t DeleteFile(httpd_req_t* req);
     bool Authorized(httpd_req_t* req);

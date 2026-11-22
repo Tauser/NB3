@@ -174,6 +174,7 @@ bool PanelServer::StartServer() {
             {"/api/file", HTTP_GET, &PanelServer::GetFile, this},
             {"/api/file", HTTP_PUT, &PanelServer::PutFile, this},
             {"/api/file", HTTP_DELETE, &PanelServer::DeleteFile, this},
+            {"/api/talk-log", HTTP_GET, &PanelServer::GetTalkLog, this},
         };
         for (const httpd_uri_t& route : routes) {
             httpd_register_uri_handler(server_, &route);
@@ -426,6 +427,19 @@ esp_err_t PanelServer::GetFile(httpd_req_t* req) {
     httpd_resp_set_type(req, "application/octet-stream");
     return httpd_resp_send(req, reinterpret_cast<const char*>(bytes.data()),
                            static_cast<ssize_t>(bytes.size()));
+}
+
+// The conversation log as plain text: conversas.log is framed on the card,
+// so a raw download through /api/file would not read as lines.
+esp_err_t PanelServer::GetTalkLog(httpd_req_t* req) {
+    PanelServer* self = Self(req);
+    REQUIRE_LOGIN(self, req);
+    std::string text;
+    if (!self->p_.store.Available() || !self->p_.talk_log.ReadText(&text)) {
+        return Reply(req, "404 Not Found", "no card");
+    }
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    return httpd_resp_send(req, text.data(), static_cast<ssize_t>(text.size()));
 }
 
 esp_err_t PanelServer::PutFile(httpd_req_t* req) {

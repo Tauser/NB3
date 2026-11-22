@@ -20,6 +20,7 @@ input[type=text]{font:inherit;padding:8px;border-radius:8px;border:1px solid var
 input[type=range]{width:100%}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
 table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-top:1px solid var(--line);word-break:break-all}
 .mut{color:var(--mut);font-size:14px}#msg{min-height:1.4em;color:var(--acc)}.err{color:#b3261e!important}
+pre{font:12px ui-monospace,monospace;white-space:pre;overflow-x:auto;max-height:60vh;margin:10px 0 0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:var(--mut)}dd{margin:0;text-align:right}
 </style></head><body>
 <h1>NoiseBot</h1>
@@ -44,6 +45,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:va
 <label><input id="lfix" type="checkbox"> Cor fixa</label><input id="lcol" type="color" value="#ffffff"></div>
 <p class="mut" style="margin:10px 0 4px">Brilho: <span id="lbv"></span></p>
 <input id="lbri" type="range" min="1" max="96"></div>
+
+<div class="card"><div class="row sp"><h2>Conversas</h2>
+<div class="row"><button class="ghost" id="tlshow">Ver</button><button class="ghost" id="tlget">Baixar</button></div></div>
+<p class="mut">Cada boot, cada "Nexo" detectado e o início e o fim de cada conversa, com a origem. Uma conversa <b>unmarked</b> ou <b>server</b> sem um <b>wake</b> logo antes abriu sem o wake word.</p>
+<pre id="tl" hidden></pre></div>
 
 <div class="card"><div class="row sp"><h2>Arquivos do cartão</h2>
 <select id="dir"><option value="">/</option><option>sons</option><option>slot_a</option><option>slot_b</option><option>log</option></select></div>
@@ -98,6 +104,9 @@ $('files').onclick=async e=>{
     else if(confirm('Apagar '+d+'?')){await api('/api/file?'+q({path:d}).replace(/%2F/g,'/'),{method:'DELETE'});msg('Apagado.');files()}
   }catch(x){if(x)msg(x.message,1)}
 };
+const talkLog=async()=>(await api('/api/talk-log')).text();
+$('tlshow').onclick=async()=>{try{const t=await talkLog();$('tl').textContent=t||'vazio';$('tl').hidden=false;$('tl').scrollTop=$('tl').scrollHeight}catch(x){if(x)msg(x.message,1)}};
+$('tlget').onclick=async()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await talkLog()],{type:'text/plain'}));a.download='conversas.txt';a.click()}catch(x){if(x)msg(x.message,1)}};
 $('dir').onchange=()=>files().catch(()=>{});
 $('refresh').onclick=()=>load().catch(()=>{});
 $('send').onclick=async()=>{

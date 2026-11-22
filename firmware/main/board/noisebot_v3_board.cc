@@ -32,6 +32,10 @@
 #include "behavior/state_led.h"
 #include "behavior/listen_timeout.h"
 #include "behavior/talk_origin.h"
+#include "memory/talk_log.h"
+#if CONFIG_NB3_MICRO_WAKE_WORD
+#include "wake/micro_wake_word.h"
+#endif
 #include "behavior/energy_modifier.h"
 #include "behavior/initiative_modifier.h"
 #include "behavior/mood_lights.h"
@@ -344,7 +348,8 @@ private:
     ClockService clock_;
     MemoryService memory_{store_, clock_, mood_};
     AudioLevels audio_levels_;
-    TalkOrigin talk_origin_;
+    TalkLog talk_log_{store_, clock_};
+    TalkOrigin talk_origin_{talk_log_};
     ListenTimeout listen_timeout_{CONFIG_NB3_LISTEN_SILENCE_S};
     FaceDisplay* display_ = nullptr;
     static constexpr uint32_t kMissingReminderMs = 5 * 60 * 1000;
@@ -451,6 +456,17 @@ public:
         // A crash reboots in a second and looks like a normal boot on the
         // face; the log says which it was.
         ESP_LOGI(TAG, "last reset: %s", ResetReasonName(esp_reset_reason()));
+        talk_log_.Boot(ResetReasonName(esp_reset_reason()));
+#if CONFIG_NB3_MICRO_WAKE_WORD
+        // Before the audio starts: the wake word marks the conversation it
+        // opens, so one that opens without it shows up as unmarked.
+        MicroWakeWord::SetDetectionSink([this](uint8_t score, bool ignored) {
+            talk_log_.Wake(score, ignored);
+            if (!ignored) {
+                talk_origin_.Mark(NB_TALK_FROM_WAKE);
+            }
+        });
+#endif
         InitializeSpi();
         InitializeDisplay();
         GetBacklight()->RestoreBrightness();
@@ -518,7 +534,7 @@ public:
         RegisterReminderTools(reminders);
         static MoodLights mood_lights(MOOD_LED_GPIO, MOOD_LED_COUNT, MOOD_LED_MAX_BRIGHTNESS,
                                       arbiter_, audio_levels_);
-        static PanelServer panel({link, energy, behavior_, store_, mood_lights, sounds, display_,
+        static PanelServer panel({link, energy, behavior_, store_, talk_log_, mood_lights, sounds, display_,
                                   ResetReasonName(esp_reset_reason())});
         RegisterPanelTools(panel);
     }

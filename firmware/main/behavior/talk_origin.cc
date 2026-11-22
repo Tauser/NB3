@@ -1,9 +1,6 @@
 #include "behavior/talk_origin.h"
 
-#include <esp_log.h>
 #include <esp_timer.h>
-
-#define TAG "TalkOrigin"
 
 namespace {
 
@@ -27,7 +24,7 @@ nb_talk_phase_t PhaseOf(DeviceState state) {
 
 }  // namespace
 
-TalkOrigin::TalkOrigin() {
+TalkOrigin::TalkOrigin(TalkLog& log) : log_(log) {
     nb_talk_origin_init(&origin_, kMarkWindowMs);
 }
 
@@ -42,19 +39,5 @@ void TalkOrigin::OnState(DeviceState state) {
         std::lock_guard<std::mutex> lock(mutex_);
         event = nb_talk_origin_on_phase(&origin_, PhaseOf(state), NowMs());
     }
-    switch (event.kind) {
-        case NB_TALK_EVENT_START:
-            ESP_LOGI(TAG, "Conversation from %s (rest -> %s)", nb_talk_from_name(event.from),
-                     nb_talk_phase_name(event.entered));
-            break;
-        case NB_TALK_EVENT_END:
-            ESP_LOGI(TAG, "Conversation from %s ended after %lu.%lu s, %u replies",
-                     nb_talk_from_name(event.from),
-                     static_cast<unsigned long>(event.duration_ms / 1000),
-                     static_cast<unsigned long>(event.duration_ms % 1000 / 100),
-                     static_cast<unsigned>(event.replies));
-            break;
-        case NB_TALK_EVENT_NONE:
-            break;
-    }
+    log_.Talk(event);
 }

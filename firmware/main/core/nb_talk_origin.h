@@ -13,10 +13,11 @@ extern "C" {
 //
 // The device only reports its state, so the origin comes from the transition
 // plus marks left by the paths that can be told apart locally:
-// - BOOT click and reminder mark themselves just before asking for a
-//   conversation; a mark is used by the next start within `mark_window_ms`.
-// - Rest -> connecting with no mark is the wake word: it is the only other
-//   path through connecting.
+// - The wake word, the BOOT click and the reminder mark themselves just
+//   before asking for a conversation; a mark is used by the next start
+//   within `mark_window_ms`.
+// - Rest -> connecting with no mark is UNMARKED: no local path asked for it,
+//   so a wake word nobody said cannot hide behind the wake word's name.
 // - Rest -> speaking, notifying or listening skips connecting: the server
 //   pushed it (tts start or notify on a channel left open).
 // A conversation lasts until rest; its end reports how long it took and how
@@ -37,6 +38,7 @@ typedef enum {
     NB_TALK_FROM_BUTTON,
     NB_TALK_FROM_REMINDER,
     NB_TALK_FROM_SERVER,
+    NB_TALK_FROM_UNMARKED,  // through connecting, with no local path's mark
 } nb_talk_from_t;
 
 typedef enum {
@@ -65,7 +67,7 @@ typedef struct {
 
 void nb_talk_origin_init(nb_talk_origin_t *t, uint32_t mark_window_ms);
 
-// A local path is about to ask for a conversation (BUTTON or REMINDER).
+// A local path is about to ask for a conversation (WAKE, BUTTON or REMINDER).
 void nb_talk_origin_mark(nb_talk_origin_t *t, nb_talk_from_t from, uint32_t now_ms);
 
 // Every reported state; repeats of the same phase return NONE.

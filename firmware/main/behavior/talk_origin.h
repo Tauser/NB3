@@ -5,16 +5,16 @@
 
 #include "core/nb_talk_origin.h"
 #include "device_state.h"
+#include "memory/talk_log.h"
 
-// Logs where each conversation came from (core/nb_talk_origin) and, when it
-// ends, how long it took and how many replies the robot gave. One line per
-// start answers "who opened this one?" for a conversation nobody asked for:
-//   Conversation from wake (rest -> connecting)
-//   Conversation from wake ended after 42.0 s, 3 replies
-// States arrive from the main task; marks from the button and reminder tasks.
+// Says where each conversation came from (core/nb_talk_origin) and, when it
+// ends, how long it took and how many replies the robot gave, into the
+// conversation log on the card (memory/talk_log). One line per start answers
+// "who opened this one?" for a conversation nobody asked for. States arrive
+// from the main task; marks from the wake word, button and reminder tasks.
 class TalkOrigin {
 public:
-    TalkOrigin();
+    explicit TalkOrigin(TalkLog& log);
 
     TalkOrigin(const TalkOrigin&) = delete;
     TalkOrigin& operator=(const TalkOrigin&) = delete;
@@ -25,6 +25,7 @@ public:
     void OnState(DeviceState state);
 
 private:
+    TalkLog& log_;
     std::mutex mutex_;
     nb_talk_origin_t origin_;
 };
