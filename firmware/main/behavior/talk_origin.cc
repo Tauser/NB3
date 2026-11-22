@@ -1,5 +1,7 @@
 #include "behavior/talk_origin.h"
 
+#include <cstring>
+
 #include <esp_timer.h>
 
 namespace {
@@ -28,16 +30,51 @@ TalkOrigin::TalkOrigin(TalkLog& log) : log_(log) {
     nb_talk_origin_init(&origin_, kMarkWindowMs);
 }
 
-void TalkOrigin::Mark(nb_talk_from_t from) {
+void TalkOrigin::Mark(nb_talk_from_t from, const char* detail) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        nb_talk_origin_mark(&origin_, from, NowMs());
+    }
+    if (from == NB_TALK_FROM_REMINDER && detail != nullptr) {
+        log_.Text(NB_TALK_LOG_REMINDER, detail);
+    }
+}
+
+nb_talk_phase_t TalkOrigin::Phase() {
     std::lock_guard<std::mutex> lock(mutex_);
-    nb_talk_origin_mark(&origin_, from, NowMs());
+    return origin_.phase;
 }
 
 void TalkOrigin::OnState(DeviceState state) {
     nb_talk_event_t event;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        event = nb_talk_origin_on_phase(&origin_, PhaseOf(state), NowMs());
+        const nb_talk_phase_t phase = PhaseOf(state);
+        if (phase != origin_.phase && phase == NB_TALK_SPEAKING) {
+            reply_unsaid_ = true;
+        }
+        event = nb_talk_origin_on_phase(&origin_, phase, NowMs());
     }
     log_.Talk(event);
+}
+
+void TalkOrigin::OnChat(const char* role, const char* content) {
+    if (role == nullptr || content == nullptr || content[0] == '\0') {
+        return;
+    }
+    if (strcmp(role, "user") == 0) {
+        log_.Text(NB_TALK_LOG_HEARD, content);
+    } else if (strcmp(role, "assistant") == 0) {
+        bool first;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            first = reply_unsaid_;
+            reply_unsaid_ = false;
+        }
+        if (first) {
+            log_.Text(NB_TALK_LOG_SAID, content);
+        }
+    } else if (strcmp(role, "system") == 0) {
+        log_.Text(NB_TALK_LOG_SYSTEM, content);
+    }
 }

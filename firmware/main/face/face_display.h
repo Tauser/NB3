@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <memory>
+#include <functional>
 #include <mutex>
 #include <string>
 
@@ -78,6 +79,12 @@ public:
     // From the behavior, on entering or leaving sleep (eyes nearly shut, no
     // looking around, Zs). Any task.
     void SetSleeping(bool sleeping) { sleeping_ = sleeping; }
+    // Told every non-empty chat message (role "user", "assistant" or
+    // "system"), for the conversation log. Set once at boot, before the
+    // protocol starts; runs in the caller's task.
+    void SetChatSink(std::function<void(const char* role, const char* content)> sink) {
+        chat_sink_ = std::move(sink);
+    }
     // The technical marks of channel T: the last try to reach the server failed
     // (LinkMonitor) and the motion safety stopped the servos (MotionService).
     // They stay while the condition lasts. Any task.
@@ -121,6 +128,7 @@ private:
     MoodModifier& mood_;
     const AudioLevels& levels_;
     std::atomic<float> energy_arousal_{1.0f};
+    std::function<void(const char*, const char*)> chat_sink_;
     std::atomic<bool> sleeping_{false};
     std::mutex turn_mutex_;  // held for a copy: events come from the main task
     nb_turn_t turn_;

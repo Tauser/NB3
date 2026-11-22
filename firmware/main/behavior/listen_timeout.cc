@@ -1,5 +1,7 @@
 #include "behavior/listen_timeout.h"
 
+#include <cstdio>
+
 #include <esp_log.h>
 
 #include "application.h"
@@ -16,7 +18,8 @@ uint32_t NowMs() {
 
 }  // namespace
 
-ListenTimeout::ListenTimeout(uint32_t timeout_s) : timeout_s_(timeout_s) {
+ListenTimeout::ListenTimeout(uint32_t timeout_s, TalkLog& log)
+    : log_(log), timeout_s_(timeout_s) {
     nb_listen_idle_init(&idle_, timeout_s * 1000);
     if (timeout_s == 0) {
         return;  // the server ends every turn
@@ -56,12 +59,16 @@ void ListenTimeout::Check() {
     }
     auto& app = Application::GetInstance();
     const uint32_t timeout_s = timeout_s_;
-    app.Schedule([&app, timeout_s]() {
+    TalkLog& log = log_;
+    app.Schedule([&app, &log, timeout_s]() {
         if (app.GetDeviceState() != kDeviceStateListening || app.IsVoiceDetected()) {
             return;
         }
         ESP_LOGI(TAG, "No voice for %lu s while listening: closing the conversation",
                  static_cast<unsigned long>(timeout_s));
+        char why[32];
+        snprintf(why, sizeof(why), "no voice for %lu s", static_cast<unsigned long>(timeout_s));
+        log.Text(NB_TALK_LOG_CLOSE, why);
         // While listening, this closes the audio channel; the channel's close
         // brings the robot back to idle.
         app.WakeWordInvoke("");

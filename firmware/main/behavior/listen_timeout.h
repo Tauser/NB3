@@ -7,6 +7,7 @@
 
 #include "core/nb_listen_idle.h"
 #include "device_state.h"
+#include "memory/talk_log.h"
 
 // Closes a conversation once the robot has listened to silence for
 // `timeout_s` (core/nb_listen_idle), instead of waiting ~70 s for the server
@@ -15,7 +16,7 @@
 // still listening and nobody is talking by then.
 class ListenTimeout {
 public:
-    explicit ListenTimeout(uint32_t timeout_s);
+    ListenTimeout(uint32_t timeout_s, TalkLog& log);
     ~ListenTimeout();
 
     ListenTimeout(const ListenTimeout&) = delete;
@@ -28,6 +29,7 @@ private:
     static void OnTimer(void* arg);
     void Check();
 
+    TalkLog& log_;
     std::mutex mutex_;
     nb_listen_idle_t idle_;
     uint32_t timeout_s_;

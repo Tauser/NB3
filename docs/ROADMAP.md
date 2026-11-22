@@ -1029,8 +1029,18 @@ trilho lógico) e ids conhecidos.
     então conectando sem marca virou `unmarked` em vez de ser chamado de
     `wake`: é o caso a investigar junto com `server` sem `wake` logo antes.
     Painel web: cartão "Conversas" (ver e baixar, rota `/api/talk-log`).
-    Falta: validar na placa (linhas no cartão, painel) e deixar rodando
-    para pegar uma conversa não pedida.
+  - Evidências por conversa (22/11): o log virou linha do tempo. Cada
+    pedido traz o que mediu: `wake` com média, nível do mic e o que o robô
+    fazia; `button` com a duração do clique (pulso do CH343 no GPIO0 dá
+    poucos ms) e o estado; `reminder` com o texto. Dentro da conversa,
+    `heard` (o que o servidor reconheceu, via `FaceDisplay::SetChatSink`),
+    `said` (primeira frase de cada resposta), `system` (status e erros) e
+    `close` (fechamento por silêncio do `ListenTimeout`). Dois arquivos
+    de 64 KB se revezam (`conversas.log`, `conversas_2.log`): quando um
+    enche, o outro é limpo e assume, e o painel junta os dois em ordem.
+    Validado na placa: linhas de boot e `system` no cartão.
+    Falta: ver `wake`, `button`, `heard`/`said` e `close` numa conversa real
+    e deixar rodando para pegar uma conversa não pedida.
 - [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
   casca `behavior/listen_timeout`): escutando sem mudança no VAD por
   `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice

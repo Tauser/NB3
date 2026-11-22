@@ -340,6 +340,7 @@ class NoiseBotV3Board : public WifiBoard {
 private:
     Button boot_button_;
     int64_t boot_down_us_ = 0;
+    int64_t boot_up_us_ = 0;
     ExpressionArbiter arbiter_{NB_EXPR_NEUTRAL};
     StoreService store_;
     nb_personality_t personality_ = LoadPersonality(store_);
@@ -350,7 +351,7 @@ private:
     AudioLevels audio_levels_;
     TalkLog talk_log_{store_, clock_};
     TalkOrigin talk_origin_{talk_log_};
-    ListenTimeout listen_timeout_{CONFIG_NB3_LISTEN_SILENCE_S};
+    ListenTimeout listen_timeout_{CONFIG_NB3_LISTEN_SILENCE_S, talk_log_};
     FaceDisplay* display_ = nullptr;
     static constexpr uint32_t kMissingReminderMs = 5 * 60 * 1000;
     int missing_notices_ = 0;           // store task only
@@ -422,6 +423,10 @@ private:
                                    DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
                                    DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY, arbiter_,
                                    mood_, audio_levels_);
+        // What the server heard and said goes into the conversation log.
+        display_->SetChatSink([this](const char* role, const char* content) {
+            talk_origin_.OnChat(role, content);
+        });
     }
 
     // GPIO0 is also the strap pin of the USB-UART bridge's auto-reset: plugging
@@ -431,8 +436,9 @@ private:
     void InitializeButtons() {
         boot_button_.OnPressDown([this]() { boot_down_us_ = esp_timer_get_time(); });
         boot_button_.OnPressUp([this]() {
+            boot_up_us_ = esp_timer_get_time();
             ESP_LOGI(TAG, "BOOT released after %lld ms",
-                     static_cast<long long>((esp_timer_get_time() - boot_down_us_) / 1000));
+                     static_cast<long long>((boot_up_us_ - boot_down_us_) / 1000));
         });
         boot_button_.OnLongPress([this]() {
             if (Application::GetInstance().GetDeviceState() == kDeviceStateStarting) {
@@ -440,6 +446,10 @@ private:
             }
         });
         boot_button_.OnClick([this]() {
+            // Every click, taken or not: a pulse from the USB bridge on GPIO0
+            // reads as a click of a few ms.
+            talk_log_.Button(static_cast<uint32_t>((boot_up_us_ - boot_down_us_) / 1000),
+                             talk_origin_.Phase());
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
                 ESP_LOGI(TAG, "BOOT click ignored while starting: hold it %d ms for Wi-Fi setup",
@@ -461,7 +471,8 @@ public:
         // Before the audio starts: the wake word marks the conversation it
         // opens, so one that opens without it shows up as unmarked.
         MicroWakeWord::SetDetectionSink([this](uint8_t score, bool ignored) {
-            talk_log_.Wake(score, ignored);
+            const uint32_t now = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+            talk_log_.Wake(score, ignored, talk_origin_.Phase(), audio_levels_.Mic(now));
             if (!ignored) {
                 talk_origin_.Mark(NB_TALK_FROM_WAKE);
             }

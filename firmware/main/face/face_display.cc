@@ -814,6 +814,9 @@ void FaceDisplay::SetChatMessage(const char* role, const char* content) {
         return;
     }
     ESP_LOGI(TAG, "%s: %s", role, content);
+    if (chat_sink_) {
+        chat_sink_(role, content);
+    }
     // What the user and the assistant say is not shown, but the turn follows it:
     // the text means the server has the question, the first sentence that it answers.
     if (strcmp(role, "user") == 0) {

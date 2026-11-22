@@ -48,7 +48,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:va
 
 <div class="card"><div class="row sp"><h2>Conversas</h2>
 <div class="row"><button class="ghost" id="tlshow">Ver</button><button class="ghost" id="tlget">Baixar</button></div></div>
-<p class="mut">Cada boot, cada "Nexo" detectado e o início e o fim de cada conversa, com a origem. Uma conversa <b>unmarked</b> ou <b>server</b> sem um <b>wake</b> logo antes abriu sem o wake word.</p>
+<p class="mut">Linha do tempo de cada conversa: o que a pediu (<b>wake</b> com pontuação e nível do mic, <b>button</b> com a duração, <b>reminder</b>), o início com a origem, o que o servidor ouviu (<b>heard</b>), a primeira frase de cada resposta (<b>said</b>), o motivo do fechamento e o fim. <b>start from unmarked</b> ou <b>from server</b> sem um <b>wake</b> logo antes abriu sem o wake word.</p>
 <pre id="tl" hidden></pre></div>
 
 <div class="card"><div class="row sp"><h2>Arquivos do cartão</h2>

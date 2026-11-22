@@ -115,7 +115,7 @@ void ReminderService::Ring(const nb_reminder_fired_t& fired) {
     // Online and quiet: the AI says it. Otherwise the sound and the banner
     // are the reminder (a try offline would only cover it with an error).
     if (link_.Online() && app.GetDeviceState() == kDeviceStateIdle) {
-        talk_origin_.Mark(NB_TALK_FROM_REMINDER);
+        talk_origin_.Mark(NB_TALK_FROM_REMINDER, fired.text);
         app.WakeWordInvoke(std::string("Lembrete agora: ") + fired.text + late);
     }
 }

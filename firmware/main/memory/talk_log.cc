@@ -7,10 +7,10 @@
 
 namespace {
 
-constexpr const char* kLog = "conversas.log";
-// A burst (boot, wake, start within a second) fits; a card stuck for long
-// drops lines rather than blocking the caller.
-constexpr UBaseType_t kQueueLength = 16;
+constexpr const char* kFiles[2] = {"conversas.log", "conversas_2.log"};
+// A burst (wake, start, heard, said within a second or two) fits; a card
+// stuck for long drops lines rather than blocking the caller.
+constexpr UBaseType_t kQueueLength = 24;
 
 bool Append(uint32_t, const uint8_t* payload, uint32_t length, void* ctx) {
     static_cast<std::string*>(ctx)->append(reinterpret_cast<const char*>(payload), length);
@@ -40,14 +40,32 @@ TalkLog::~TalkLog() {
 void TalkLog::Boot(const char* reason) {
     nb_talk_log_entry_t entry = {};
     entry.kind = NB_TALK_LOG_BOOT;
-    entry.reason = reason;
+    nb_talk_log_set_text(&entry, reason);
     Queue(entry);
 }
 
-void TalkLog::Wake(uint8_t score, bool ignored) {
+void TalkLog::Wake(uint8_t score, bool ignored, nb_talk_phase_t during, float mic_level) {
     nb_talk_log_entry_t entry = {};
     entry.kind = ignored ? NB_TALK_LOG_WAKE_IGNORED : NB_TALK_LOG_WAKE;
     entry.score = score;
+    entry.during = during;
+    const float pct = mic_level * 100.0f + 0.5f;
+    entry.level_pct = static_cast<uint8_t>(pct < 0.0f ? 0.0f : (pct > 100.0f ? 100.0f : pct));
+    Queue(entry);
+}
+
+void TalkLog::Button(uint32_t press_ms, nb_talk_phase_t during) {
+    nb_talk_log_entry_t entry = {};
+    entry.kind = NB_TALK_LOG_BUTTON;
+    entry.press_ms = press_ms;
+    entry.during = during;
+    Queue(entry);
+}
+
+void TalkLog::Text(nb_talk_log_kind_t kind, const char* text) {
+    nb_talk_log_entry_t entry = {};
+    entry.kind = kind;
+    nb_talk_log_set_text(&entry, text);
     Queue(entry);
 }
 
@@ -62,7 +80,7 @@ void TalkLog::Talk(const nb_talk_event_t& event) {
 }
 
 // Stamped here, at the event, not when the card gets to it.
-void TalkLog::Queue(nb_talk_log_entry_t entry) {
+void TalkLog::Queue(nb_talk_log_entry_t& entry) {
     nb_clock_t clock;
     uint64_t now_ms = 0;
     clock_.Snapshot(&clock, &now_ms);
@@ -98,26 +116,37 @@ void TalkLog::Run() {
     }
 }
 
+// The file with the newest frame is the current one; frame numbers run on
+// across both, so the order survives the switch.
+bool TalkLog::Open() {
+    nb_log_scan_t scans[2] = {};
+    for (int i = 0; i < 2; i++) {
+        if (!store_.ReadLog(kFiles[i], nullptr, nullptr, &scans[i])) {
+            return false;
+        }
+    }
+    current_ = scans[1].last_seq > scans[0].last_seq ? 1 : 0;
+    seq_ = scans[current_].last_seq;
+    open_ = true;
+    return true;
+}
+
 void TalkLog::Write(const char* line, size_t length) {
-    if (!store_.Available()) {
+    if (!store_.Available() || (!open_ && !Open())) {
         return;
     }
-    if (!seq_known_) {
-        nb_log_scan_t scan = {};
-        if (!store_.ReadLog(kLog, nullptr, nullptr, &scan)) {
-            return;
-        }
-        seq_ = scan.last_seq;
-        seq_known_ = true;
-    }
-    if (store_.AppendFrame(kLog, seq_ + 1, line, static_cast<uint32_t>(length))) {
+    const uint32_t size = static_cast<uint32_t>(length);
+    if (store_.AppendFrame(kFiles[current_], seq_ + 1, line, size)) {
         seq_++;
         return;
     }
-    // With the card still there the log is full: start over.
-    if (store_.Available() && store_.ClearLog(kLog)) {
-        ESP_LOGI(TAG, "%s full: started over", kLog);
-        if (store_.AppendFrame(kLog, seq_ + 1, line, static_cast<uint32_t>(length))) {
+    // With the card still there the current file is full: the other one,
+    // the oldest history, is cleared and takes over.
+    const int next = 1 - current_;
+    if (store_.Available() && store_.ClearLog(kFiles[next])) {
+        ESP_LOGI(TAG, "%s full: going on in %s", kFiles[current_], kFiles[next]);
+        current_ = next;
+        if (store_.AppendFrame(kFiles[current_], seq_ + 1, line, size)) {
             seq_++;
         }
     }
@@ -125,5 +154,14 @@ void TalkLog::Write(const char* line, size_t length) {
 
 bool TalkLog::ReadText(std::string* out) {
     out->clear();
-    return store_.ReadLog(kLog, Append, out, nullptr);
+    nb_log_scan_t scans[2] = {};
+    std::string texts[2];
+    for (int i = 0; i < 2; i++) {
+        if (!store_.ReadLog(kFiles[i], Append, &texts[i], &scans[i])) {
+            return false;
+        }
+    }
+    const int newest = scans[1].last_seq > scans[0].last_seq ? 1 : 0;
+    *out = texts[1 - newest] + texts[newest];
+    return true;
 }

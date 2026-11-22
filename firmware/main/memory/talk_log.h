@@ -13,13 +13,13 @@
 #include "memory/clock_service.h"
 #include "memory/store_service.h"
 
-// The conversation log on the card, conversas.log (core/nb_talk_log): each
-// boot, each wake word the detector fired and each conversation's start and
-// end with its origin, one text line each, kept across restarts to find
-// conversations that opened without the wake word. Callers only stamp the
-// event and queue it, so the audio and main tasks never wait on the card;
-// this log's task writes it. The file has a fixed size like the other logs
-// (memory/store_service); when it fills up it starts over. Without a card
+// The conversation log on the card (core/nb_talk_log): the evidence of when
+// and why each conversation opened and what happened in it, one text line
+// per event, kept across restarts. Callers only stamp the event and queue
+// it, so the audio and main tasks never wait on the card; this log's task
+// writes it. Two fixed-size files take turns (memory/store_service): when
+// the current one fills up the other is cleared and takes over, so the
+// newest file's worth of history before it always survives. Without a card
 // the lines only reach the console.
 class TalkLog {
 public:
@@ -29,26 +29,32 @@ public:
     TalkLog(const TalkLog&) = delete;
     TalkLog& operator=(const TalkLog&) = delete;
 
-    // Any task. reason must outlive the call (a literal).
+    // Any task.
     void Boot(const char* reason);
-    void Wake(uint8_t score, bool ignored);
+    void Wake(uint8_t score, bool ignored, nb_talk_phase_t during, float mic_level);
+    void Button(uint32_t press_ms, nb_talk_phase_t during);
+    // REMINDER, HEARD, SAID, CLOSE or SYSTEM.
+    void Text(nb_talk_log_kind_t kind, const char* text);
     void Talk(const nb_talk_event_t& event);
 
-    // The whole log as text, oldest line first. Not from the store task.
+    // Both files as text, oldest line first. Not from the store task.
     bool ReadText(std::string* out);
 
 private:
     static void TaskEntry(void* arg);
     void Run();
-    void Queue(nb_talk_log_entry_t entry);
+    void Queue(nb_talk_log_entry_t& entry);
+    bool Open();
     void Write(const char* line, size_t length);
 
     StoreService& store_;
     ClockService& clock_;
     QueueHandle_t queue_ = nullptr;
     TaskHandle_t task_ = nullptr;
-    uint32_t seq_ = 0;          // this log's task only
-    bool seq_known_ = false;    // this log's task only
+    // This log's task only.
+    bool open_ = false;
+    int current_ = 0;  // index of the file being written
+    uint32_t seq_ = 0;  // last frame written, across both files
     std::atomic<uint32_t> dropped_{0};
 };
 
