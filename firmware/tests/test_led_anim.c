@@ -165,6 +165,58 @@ static void test_survives_clock_wrap(void) {
     NB_CHECK(out[0].r + out[1].r > 0);
 }
 
+// Speaking with no voice gives a steady a = b = 0.35^2 of the color: a red
+// that asks for `steps` of a step on out[0].r at full master.
+static nb_rgbf_t red_at(float steps) {
+    nb_rgbf_t c = {steps / (0.35f * 0.35f), 0.0f, 0.0f};
+    return c;
+}
+
+// Mean of out[0].r over n frames and the longest run of dark frames.
+static float steady_red(nb_led_anim_t *a, float steps, uint32_t *now, int n, int *longest_dark) {
+    nb_rgb_t out[NB_LED_ANIM_LEDS];
+    long sum = 0;
+    int dark = 0;
+    *longest_dark = 0;
+    for (int i = 0; i < n; i++) {
+        nb_led_anim_render(a, NB_LED_MODE_SPEAK, red_at(steps), 0.0f, 1.0f, *now, out);
+        *now += FRAME_MS;
+        sum += out[0].r;
+        dark = out[0].r == 0 ? dark + 1 : 0;
+        if (dark > *longest_dark) *longest_dark = dark;
+    }
+    return (float)sum / n;
+}
+
+static void test_too_faint_to_dither_stays_dark(void) {
+    // The trough of the sleepy breath at the owner's brightness: a tenth of
+    // a step would be one pulse every 40 ms, a visible blink.
+    nb_led_anim_t a;
+    uint32_t now = 0;
+    nb_led_anim_init(&a, now, false);
+    int longest_dark;
+    steady_red(&a, 0.10f, &now, 200, &longest_dark);  // past the crossfade
+    NB_CHECK_EQ_INT(0, (int)(steady_red(&a, 0.10f, &now, 1000, &longest_dark) * 1000));
+}
+
+static void test_dark_edge_has_hysteresis(void) {
+    nb_led_anim_t a;
+    uint32_t now = 0;
+    nb_led_anim_init(&a, now, false);
+    int longest_dark;
+    steady_red(&a, 0.35f, &now, 200, &longest_dark);
+    // Between the two edges a dark channel stays dark ...
+    NB_CHECK(steady_red(&a, 0.35f, &now, 500, &longest_dark) == 0.0f);
+    // ... lights above the upper one ...
+    NB_CHECK(fabsf(steady_red(&a, 0.50f, &now, 1000, &longest_dark) - 0.50f) < 0.02f);
+    // ... and, once lit, keeps dithering between them, with no gap long
+    // enough to read as a blink.
+    NB_CHECK(fabsf(steady_red(&a, 0.35f, &now, 1000, &longest_dark) - 0.35f) < 0.02f);
+    NB_CHECK(longest_dark * (int)FRAME_MS <= 12);
+    // Below the lower edge it goes dark.
+    NB_CHECK(steady_red(&a, 0.25f, &now, 500, &longest_dark) == 0.0f);
+}
+
 int main(void) {
     test_dither_keeps_the_average();
     test_master_zero_is_black();
@@ -176,5 +228,7 @@ int main(void) {
     test_intro_fills_a_then_b();
     test_spin_turns_hues_around();
     test_survives_clock_wrap();
+    test_too_faint_to_dither_stays_dark();
+    test_dark_edge_has_hysteresis();
     NB_TEST_MAIN_END();
 }

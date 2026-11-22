@@ -17,11 +17,19 @@ extern "C" {
 // The owner's brightness sits near 6/255, where a fade has only a handful of
 // steps. Frames are computed in float and quantized with per-channel error
 // diffusion, so a fast frame rate (a few ms) turns the fractions into smooth
-// fades instead of visible steps. Mode changes crossfade.
+// fades instead of visible steps. That only holds while a channel asks for a
+// good part of a step: far below one step the pulses come so seldom (tens of
+// ms apart at a 4 ms frame) that the eye sees them blink, each channel at its
+// own rate, so the color jumps too. Below NB_LED_ANIM_DARK_ON a dark channel
+// stays dark, and a lit one goes dark below NB_LED_ANIM_DARK_OFF; the gap
+// keeps a level that hovers on the edge from blinking in and out. Mode
+// changes crossfade.
 
 #define NB_LED_ANIM_LEDS 4
 #define NB_LED_ANIM_FADE_MS 400u   // crossfade between modes
 #define NB_LED_ANIM_INTRO_MS 1400u // fill at power-up
+#define NB_LED_ANIM_DARK_ON 0.40f  // of a step: a dark channel lights from here
+#define NB_LED_ANIM_DARK_OFF 0.30f // of a step: a lit channel goes dark below
 
 typedef enum {
     NB_LED_MODE_MOOD = 0,  // at rest: the mood color, a slow shimmer between a and b
@@ -44,6 +52,7 @@ typedef struct {
     float env_fast;  // voice envelope, quick release
     float env_slow;  // voice envelope, the trailing echo
     float err[NB_LED_ANIM_LEDS][3];
+    bool lit[NB_LED_ANIM_LEDS][3];  // channel is dithering, not held dark
     uint32_t start_ms;
     uint32_t last_ms;
     bool intro;  // power-up fill still running

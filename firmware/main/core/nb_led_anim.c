@@ -125,9 +125,12 @@ static void pattern(const nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t col
 
 static float lerp(float x, float y, float t) { return x + (y - x) * t; }
 
-static uint8_t quantize(float v, float *err) {
-    if (v <= 0.0f) {
-        *err = 0.0f;  // true black stays black, no stray dither pulses
+static uint8_t quantize(float v, float *err, bool *lit) {
+    // True black and levels too faint to dither without a visible blink stay
+    // dark, with no error carried into the next frame.
+    *lit = v >= (*lit ? NB_LED_ANIM_DARK_OFF : NB_LED_ANIM_DARK_ON);
+    if (!*lit) {
+        *err = 0.0f;
         return 0;
     }
     float want = v + *err;
@@ -186,8 +189,8 @@ void nb_led_anim_render(nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t color
 
     master = clamp01(master);
     for (int i = 0; i < NB_LED_ANIM_LEDS; i++) {
-        out[i].r = quantize(frame[i].r * master, &anim->err[i][0]);
-        out[i].g = quantize(frame[i].g * master, &anim->err[i][1]);
-        out[i].b = quantize(frame[i].b * master, &anim->err[i][2]);
+        out[i].r = quantize(frame[i].r * master, &anim->err[i][0], &anim->lit[i][0]);
+        out[i].g = quantize(frame[i].g * master, &anim->err[i][1], &anim->lit[i][1]);
+        out[i].b = quantize(frame[i].b * master, &anim->err[i][2], &anim->lit[i][2]);
     }
 }
