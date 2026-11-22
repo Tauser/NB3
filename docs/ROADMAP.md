@@ -556,7 +556,16 @@ os núcleos integralmente.
   olhos dormindo pareciam estranhos (crescente sonolento achatado a 12% pelo
   piscar travado); viraram olho fechado de verdade (`nb_avatar_core_set_eyes_closed`:
   só a curva de baixo, altura inteira, sem piscar). Aprovado na tela.
-  Falta ver: o acordar com toque e wake word.
+  O olho fechado mudava de forma no meio do sono: ele só troca a curva e as
+  pálpebras, e o resto (largura, altura, inclinação, sobrancelha, balanço)
+  vinha de quem ganhasse o árbitro. A energia retirava SLEEPY ao se
+  recuperar dormindo e o humor assumia; deitado, SLEEPY nem entrava. Agora
+  `nb_energy_face` mantém SLEEPY durante todo o SLEEPING com prioridade
+  própria (`kSleep` 35: acima de humor, emoção e comando; abaixo de toque,
+  arco, reflexo e falha), aplicada na própria transição de sono, junto com o
+  fechar dos olhos. LEDs seguem o mesmo violeta no sono. Host-test em
+  `test_energy`. Falta ver: o sono com forma estável na placa e o acordar
+  com toque e wake word.
 - [~] **Idle autônomo guiado pelo humor** (`core/nb_gaze`, FACE.md "Olhar
   autônomo"): a coreografia fixa de 8 olhares saiu. Cada olhar sorteia
   direção (8 mais o centro, nunca uma das duas últimas), alcance, ida e
@@ -968,8 +977,12 @@ trilho lógico) e ids conhecidos.
     lado acende a, depois b). Modos: humor com brilho ondulando entre a e b,
     escutando que cresce com a voz do usuário (nível do mic), pensando com
     luz deslizando a ↔ b, falando que segue a voz do robô com b como eco, e
-    giro de matiz quando tonto. Falta: validar na placa o ritmo de cada modo
-    e se o dithering pisca no brilho mínimo.
+    giro de matiz quando tonto. O dithering piscava no sono: o violeta de
+    SLEEPY no brilho 6/255 pede 0,04 a 0,2 de passo por canal, o que vira
+    pulsos de 10 a 50 Hz, cada canal num ritmo. Agora um canal apagado só
+    acende a partir de 0,40 de passo e um aceso apaga abaixo de 0,30
+    (histerese; host-tests do piso). Falta: validar na placa o ritmo de cada
+    modo e o sono sem piscadas.
   - Sem mudança de código ainda: eco do robô no mic (medir com a captura
     mic/ref de `AUDIO_VALIDATION.md` antes de mexer em volume ou ganho) e
     corte de fala nas pausas (A/B `asr_speed` slow x normal no console, 10

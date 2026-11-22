@@ -39,6 +39,18 @@ float nb_energy_circadian(int minute_of_day);
 bool nb_energy_drowsy(const nb_energy_t *e);
 bool nb_energy_wants_sleep(const nb_energy_t *e);
 
+// The face energy asks for. Asleep, the closed eyes keep the sleepy shape
+// the whole night, however the energy recovers and whatever put the robot to
+// sleep (tiredness or lying down); otherwise the expression under the closed
+// lids would follow the mood and change shape mid-sleep. Awake, a drowsy
+// robot rests with the sleepy face.
+typedef enum {
+    NB_ENERGY_FACE_NONE = 0,
+    NB_ENERGY_FACE_DROWSY,  // sleepy face at rest, under any other reaction
+    NB_ENERGY_FACE_ASLEEP,  // sleepy face over anything short of a touch or a fault
+} nb_energy_face_t;
+nb_energy_face_t nb_energy_face(const nb_energy_t *e, bool asleep);
+
 // The calmest arousal the gaze may show (-1..1).
 float nb_energy_arousal(const nb_energy_t *e);
 

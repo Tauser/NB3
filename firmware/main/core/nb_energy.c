@@ -66,6 +66,13 @@ bool nb_energy_wants_sleep(const nb_energy_t *e) {
     return e->energy < NB_ENERGY_SLEEP && e->quiet_ms >= NB_ENERGY_SLEEP_QUIET_MS;
 }
 
+nb_energy_face_t nb_energy_face(const nb_energy_t *e, bool asleep) {
+    if (asleep) {
+        return NB_ENERGY_FACE_ASLEEP;
+    }
+    return nb_energy_drowsy(e) ? NB_ENERGY_FACE_DROWSY : NB_ENERGY_FACE_NONE;
+}
+
 float nb_energy_arousal(const nb_energy_t *e) { return e->energy * 2.0f - 1.0f; }
 
 float nb_energy_initiative_gap(const nb_energy_t *e) {

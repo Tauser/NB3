@@ -40,6 +40,38 @@ EnergyModifier::~EnergyModifier() {
     }
 }
 
+void EnergyModifier::OnSleep(bool asleep) {
+    ShowFace(asleep);
+}
+
+void EnergyModifier::ShowFace(bool asleep) {
+    std::lock_guard<std::mutex> lock(face_mutex_);
+    nb_energy_face_t face;
+    float level;
+    {
+        std::lock_guard<std::mutex> energy_lock(mutex_);
+        face = nb_energy_face(&energy_, asleep);
+        level = energy_.energy;
+    }
+    if (face == face_shown_) {
+        return;
+    }
+    face_shown_ = face;
+    ESP_LOGI(TAG, "face %s (energy %.2f)",
+             face == NB_ENERGY_FACE_ASLEEP   ? "asleep"
+             : face == NB_ENERGY_FACE_DROWSY ? "drowsy"
+                                             : "awake",
+             level);
+    if (face == NB_ENERGY_FACE_NONE) {
+        arbiter_.Withdraw(NB_SOURCE_ENERGY);
+        return;
+    }
+    // Not transient: the sleepy face is how it rests while tired or asleep.
+    const uint8_t prio = face == NB_ENERGY_FACE_ASLEEP ? priority::kSleep : priority::kEnergy;
+    nb_proposal_t sleepy = {NB_EXPR_SLEEPY, prio, 0, false};
+    arbiter_.Propose(NB_SOURCE_ENERGY, sleepy);
+}
+
 void EnergyModifier::OnTimer(void* arg) {
     static_cast<EnergyModifier*>(arg)->Tick();
 }
@@ -65,13 +97,12 @@ void EnergyModifier::Tick() {
     const nb_behavior_state_t state = behavior_.State();
     const bool at_rest = state == NB_BEHAVIOR_IDLE || state == NB_BEHAVIOR_SLEEPING;
     const int minute = MinuteOfDay();
-    bool drowsy, wants_sleep;
+    bool wants_sleep;
     float arousal, gap, level;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         nb_energy_tick(&energy_, now - last_ms_, at_rest, minute);
         time_known_ = minute >= 0;
-        drowsy = nb_energy_drowsy(&energy_);
         wants_sleep = nb_energy_wants_sleep(&energy_);
         arousal = nb_energy_arousal(&energy_);
         gap = nb_energy_initiative_gap(&energy_);
@@ -80,22 +111,12 @@ void EnergyModifier::Tick() {
     last_ms_ = now;
     initiative_.SetGapScale(gap);
 
-    if (drowsy != drowsy_shown_) {
-        drowsy_shown_ = drowsy;
-        ESP_LOGI(TAG, "%s (energy %.2f)", drowsy ? "drowsy" : "awake", level);
-        if (drowsy) {
-            // Not transient: the sleepy face is how it rests while tired.
-            nb_proposal_t sleepy = {NB_EXPR_SLEEPY, priority::kEnergy, 0, false};
-            arbiter_.Propose(NB_SOURCE_ENERGY, sleepy);
-        } else {
-            arbiter_.Withdraw(NB_SOURCE_ENERGY);
-        }
-    }
     if (wants_sleep && state == NB_BEHAVIOR_IDLE) {
         ESP_LOGI(TAG, "falling asleep (energy %.2f)", level);
         behavior_.Sleep();
     }
     const bool sleeping = behavior_.State() == NB_BEHAVIOR_SLEEPING;
+    ShowFace(sleeping);
     if (sleeping != sleeping_) {
         sleeping_ = sleeping;
         if (!sleeping) {

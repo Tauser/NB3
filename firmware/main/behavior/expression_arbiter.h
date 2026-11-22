@@ -19,6 +19,10 @@ constexpr uint8_t kInitiative = 4;
 constexpr uint8_t kState = 5;
 constexpr uint8_t kEmotion = 20;
 constexpr uint8_t kCommand = 30;
+// Asleep: over what can still arrive while the robot sleeps (mood, a late
+// emotion or command), under a touch, an arc, a reflex or a fault, which
+// wake it or must show.
+constexpr uint8_t kSleep = 35;
 constexpr uint8_t kTouch = 40;
 constexpr uint8_t kArc = 45;
 constexpr uint8_t kReflex = 50;

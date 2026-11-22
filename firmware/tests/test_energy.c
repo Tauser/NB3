@@ -108,6 +108,21 @@ static void test_energy_scales_initiative_gaps(void) {
     NB_CHECK_EQ_INT(0, counts[2]);
 }
 
+static void test_asleep_holds_the_sleepy_face(void) {
+    nb_energy_t e;
+    nb_energy_init(&e);
+    // Put to sleep by lying down with energy to spare: still the sleepy face.
+    e.energy = 0.9f;
+    NB_CHECK_EQ_INT(NB_ENERGY_FACE_NONE, nb_energy_face(&e, false));
+    NB_CHECK_EQ_INT(NB_ENERGY_FACE_ASLEEP, nb_energy_face(&e, true));
+    // Tired: drowsy awake, and asleep it stays asleep as the energy recovers.
+    e.energy = NB_ENERGY_DROWSY - 0.05f;
+    NB_CHECK_EQ_INT(NB_ENERGY_FACE_DROWSY, nb_energy_face(&e, false));
+    NB_CHECK_EQ_INT(NB_ENERGY_FACE_ASLEEP, nb_energy_face(&e, true));
+    e.energy = NB_ENERGY_DROWSY + 0.2f;
+    NB_CHECK_EQ_INT(NB_ENERGY_FACE_ASLEEP, nb_energy_face(&e, true));
+}
+
 int main(void) {
     NB_RUN(test_circadian_target);
     NB_RUN(test_the_night_comes_slowly_and_brings_sleep);
@@ -115,5 +130,6 @@ int main(void) {
     NB_RUN(test_unknown_time_never_sleeps);
     NB_RUN(test_boredom_grows_alone_and_drops_with_company);
     NB_RUN(test_energy_scales_initiative_gaps);
+    NB_RUN(test_asleep_holds_the_sleepy_face);
     NB_TEST_MAIN_END();
 }
