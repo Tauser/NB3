@@ -1,6 +1,8 @@
 #ifndef NB3_TOUCH_MODIFIER_H
 #define NB3_TOUCH_MODIFIER_H
 
+#include <functional>
+
 #include <driver/touch_sens.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -29,6 +31,10 @@ public:
     TouchModifier(const TouchModifier&) = delete;
     TouchModifier& operator=(const TouchModifier&) = delete;
 
+    // Told on every touch (tap or the start of petting), from the touch task,
+    // before the face reacts. Set once, right after construction.
+    void SetTouchListener(std::function<void()> listener) { touch_listener_ = std::move(listener); }
+
 private:
     static void TaskEntry(void* arg);
     void Run();
@@ -43,6 +49,7 @@ private:
     uint32_t last_pet_pulse_ms_ = 0;
     uint32_t pet_start_ms_ = 0;
     touch_sensor_handle_t sensor_ = nullptr;
+    std::function<void()> touch_listener_;
     touch_channel_handle_t channel_ = nullptr;
     TaskHandle_t task_ = nullptr;
     nb_touch_t touch_;

@@ -160,6 +160,7 @@ endif()
 
 idf_component_register(SRCS ${NB3_SOURCES} ${XIAOZHI_SOURCES}
                     EMBED_FILES ${LANG_SOUNDS} ${COMMON_SOUNDS} "${NB3_WAKE_MODEL}"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/face/boot_chord.ogg"
                     INCLUDE_DIRS ${NB3_INCLUDE_DIRS} ${XIAOZHI_INCLUDE_DIRS}
                     WHOLE_ARCHIVE
                     PRIV_REQUIRES

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Generates the four alert sounds of the robot as OGG Opus files.
+"""Generates the robot's own sounds as OGG Opus files.
 
   gen_sons.py OUT_DIR
+  gen_sons.py --boot OUT_FILE
 
-Writes lembrete.ogg, sem_internet.ogg, conectado.ogg and parada.ogg, the names
-behavior/sound_bank looks for in noise/sons/ on the card. 16 kHz mono, 60 ms
-Opus frames, well under the 64 KB limit. Needs ffmpeg with libopus and numpy.
+The first form writes lembrete.ogg, sem_internet.ogg, conectado.ogg and
+parada.ogg, the names behavior/sound_bank looks for in noise/sons/ on the card.
+The second writes the boot chord, built into the firmware
+(firmware/main/face/boot_chord.ogg): it plays before the card is read.
+16 kHz mono, 60 ms Opus frames, well under the 64 KB limit. Needs ffmpeg with
+libopus and numpy.
 
 The voices are FM bells and mallets (a decaying modulator gives the strike a
 bright start that settles into a clean tone), doubled with a slightly
@@ -96,6 +100,16 @@ def parada():
     return room(dry, 0.3, 0.3)
 
 
+def inicio():
+    # The boot chord, as the name locks in on the screen (D-037): C5 G5 C6 G6
+    # struck one after the other, 70 ms apart, ringing out together. Open
+    # fifths: bright and settled, no major/minor colour to read into it.
+    notes = [(0.00, 523.25), (0.07, 783.99), (0.14, 1046.5), (0.21, 1567.98)]
+    dry = place([(s, fm(f, 1.8 - s, ratio=3.5, index=1.4, decay=2.2, mod_decay=10.0))
+                 for s, f in notes])
+    return room(dry, 0.6, 0.5)
+
+
 def write(name, samples, out_dir):
     samples = samples / (np.max(np.abs(samples)) or 1.0) * PEAK
     fade = int(RATE * 0.04)  # the tail ends in silence, not on a cut
@@ -117,6 +131,11 @@ def write(name, samples, out_dir):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--boot":
+        target = Path(sys.argv[2])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write(target.stem, inicio(), target.parent)
+        return
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out_dir = Path(sys.argv[1])

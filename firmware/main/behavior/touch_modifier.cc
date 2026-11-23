@@ -110,6 +110,9 @@ void TouchModifier::Run() {
 }
 
 void TouchModifier::OnEvent(nb_touch_event_t event) {
+    if ((event == NB_TOUCH_TAP || event == NB_TOUCH_HOLD) && touch_listener_) {
+        touch_listener_();
+    }
     switch (event) {
         case NB_TOUCH_TAP: {
             ESP_LOGI(TAG, "Tap");

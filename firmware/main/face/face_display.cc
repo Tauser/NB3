@@ -4,9 +4,11 @@
 #include <cmath>
 #include <cstring>
 
+#include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_random.h>
 #include <esp_timer.h>
+#include <misc/cache/lv_cache.h>
 
 #include "application.h"
 #include "assets/lang_config.h"
@@ -14,6 +16,7 @@
 #include "core/nb_face_link.h"
 #include "core/nb_overlay_anchor.h"
 #include "display/lvgl_display/lvgl_theme.h"
+#include "face/boot_glyph.h"
 
 #define TAG "FaceDisplay"
 
@@ -31,6 +34,11 @@ constexpr lv_opa_t kBannerOpacity = 200;  // of 255
 constexpr uint32_t kAlertNoticeMs = 6000;  // server alerts and upgrade messages
 
 constexpr uint32_t kFramePeriodMs = 33;
+// Boot screen layout: the name sits a little above the eyes it becomes, the
+// status dots near the bottom edge, clear of the rounded corners.
+constexpr float kBootNameAboveEyes = 8.0f;
+constexpr int kBootDotsFromBottom = 18;
+constexpr uint32_t kBootSeed = 11;  // fixed: the same grains every boot
 constexpr uint32_t kFullRefreshMs = 10 * 1000;
 constexpr float kPi = 3.14159265358979323846f;
 
@@ -145,6 +153,35 @@ struct Recorder {
     }
 };
 
+// Where an eye lands on the screen: its centre, box and corner radius, with
+// the face's design-space origin at (cx, cy). The boot screen opens its eyes
+// into these same boxes, so the avatar takes over without a jump.
+struct EyePlace {
+    float x;
+    float y;
+    int left;
+    int top;
+    int width;
+    int height;
+    int radius;
+};
+
+EyePlace PlaceEye(const nb_avatar_eye_pose_t& eye, const nb_avatar_pose_t& pose, float cx,
+                  float cy, float blink) {
+    const float scale = kDesignScale * pose.face_scale;
+    EyePlace place;
+    place.x = cx + (pose.face_x + eye.x) * scale;
+    place.y = cy + (pose.face_y + eye.y) * scale;
+    place.width = static_cast<int>(fmaxf(4.0f, roundf(eye.width * scale)));
+    place.height = static_cast<int>(
+        fmaxf(4.0f, roundf(eye.height * scale * Clamp(blink, 0.08f, 1.0f))));
+    place.left = static_cast<int>(roundf(place.x - place.width * 0.5f));
+    place.top = static_cast<int>(roundf(place.y - place.height * 0.5f));
+    place.radius = static_cast<int>(fmaxf(
+        2.0f, roundf(fminf(place.width, place.height) * 0.5f * Clamp(eye.roundness, 0.0f, 1.0f))));
+    return place;
+}
+
 // Thin wrappers over the LVGL draw API, in screen pixels. With a recorder
 // they only record.
 struct Painter {
@@ -245,26 +282,25 @@ struct Painter {
     }
 
     void Eye(const nb_avatar_eye_pose_t& eye, const nb_avatar_pose_t& pose, float blink) const {
+        const EyePlace place = PlaceEye(eye, pose, cx, cy, blink);
         const float scale = kDesignScale * pose.face_scale;
-        const float eye_x = cx + (pose.face_x + eye.x) * scale;
-        const float eye_y = cy + (pose.face_y + eye.y) * scale;
-        const int width = static_cast<int>(fmaxf(4.0f, roundf(eye.width * scale)));
-        const int height = static_cast<int>(
-            fmaxf(4.0f, roundf(eye.height * scale * Clamp(blink, 0.08f, 1.0f))));
+        const float eye_x = place.x;
+        const float eye_y = place.y;
+        const int width = place.width;
+        const int height = place.height;
         if (eye.heart > 0.5f) {
             // Loving: the eye is a heart.
             Heart(eye_x, eye_y, fmaxf(width, height) * 1.3f, kHeartColor);
             return;
         }
-        const int left = static_cast<int>(roundf(eye_x - width * 0.5f));
-        const int top = static_cast<int>(roundf(eye_y - height * 0.5f));
+        const int left = place.left;
+        const int top = place.top;
         if (fabsf(eye.crescent) >= kArcFrom) {
             ArcEye(eye_x, static_cast<float>(top), static_cast<float>(width),
                    static_cast<float>(height), eye.crescent);
             return;
         }
-        const int radius = static_cast<int>(fmaxf(
-            2.0f, roundf(fminf(width, height) * 0.5f * Clamp(eye.roundness, 0.0f, 1.0f))));
+        const int radius = place.radius;
 
         // Rotated eyes are only drawn for plain round capsules; lids and
         // brows assume an upright eye.
@@ -752,8 +788,163 @@ void FaceDisplay::SetupUI() {
     lv_obj_set_style_text_color(banner_label_, kEyeColor, 0);
     lv_obj_set_style_text_align(banner_label_, LV_TEXT_ALIGN_CENTER, 0);
 
+    // The backlight waits for the first frame on the panel.
+    lv_display_add_event_cb(lv_obj_get_display(screen), OnRefreshReady, LV_EVENT_REFR_READY,
+                            this);
+    boot_active_ = boot_show_ && StartBoot();
     last_tick_ms_ = NowMs();
     lv_timer_create(OnTimer, kFramePeriodMs, this);
+}
+
+bool FaceDisplay::StartBoot() {
+    const int width = lv_display_get_horizontal_resolution(nullptr);
+    const int height = lv_display_get_vertical_resolution(nullptr);
+    boot_scene_ = static_cast<nb_boot_scene_t*>(
+        heap_caps_malloc(sizeof(nb_boot_scene_t), MALLOC_CAP_SPIRAM));
+    boot_pixels_ = static_cast<uint16_t*>(
+        heap_caps_malloc(sizeof(uint16_t) * width * height, MALLOC_CAP_SPIRAM));
+
+    nb_boot_layout_t layout = {};
+    layout.screen_w = width;
+    layout.screen_h = height;
+    const nb_avatar_eye_pose_t* poses[2] = {&frame_.pose.left_eye, &frame_.pose.right_eye};
+    float eyes_y = 0.0f;
+    for (int i = 0; i < 2; ++i) {
+        const EyePlace place = PlaceEye(*poses[i], frame_.pose, width * 0.5f, height * 0.5f, 1.0f);
+        layout.eyes[i] = {place.left, place.top, place.width, place.height, place.radius};
+        eyes_y += place.y * 0.5f;
+    }
+    layout.name_center_y = eyes_y - kBootNameAboveEyes;
+    layout.dots_y = height - kBootDotsFromBottom;
+
+    if (boot_scene_ == nullptr || boot_pixels_ == nullptr ||
+        !nb_boot_scene_init(boot_scene_, &layout, &kBootGlyph, kBootSeed)) {
+        ESP_LOGW(TAG, "Boot screen skipped: no memory or the name does not fit");
+        heap_caps_free(boot_scene_);
+        heap_caps_free(boot_pixels_);
+        boot_scene_ = nullptr;
+        boot_pixels_ = nullptr;
+        return false;
+    }
+    boot_image_ = {};
+    boot_image_.header.magic = LV_IMAGE_HEADER_MAGIC;
+    boot_image_.header.cf = LV_COLOR_FORMAT_RGB565;
+    boot_image_.header.w = width;
+    boot_image_.header.h = height;
+    boot_image_.header.stride = width * sizeof(uint16_t);
+    boot_image_.data_size = sizeof(uint16_t) * width * height;
+    boot_image_.data = reinterpret_cast<const uint8_t*>(boot_pixels_);
+    boot_drawn_ = {0, 0, -1, -1};
+    nb_boot_seq_init(&boot_seq_, NowMs(), false);
+    ESP_LOGI(TAG, "Boot screen: %d grains", boot_scene_->part_count);
+    return true;
+}
+
+// The device state says how far the boot is: Activating once the network is
+// up, Idle (or anything after it) once the server answered. Wi-Fi setup, an
+// upgrade or a message the user must read need the face now.
+void FaceDisplay::BootTick(uint32_t now) {
+    nb_boot_seq_stage(&boot_seq_, NB_BOOT_STAGE_SCREEN, now);
+    const uint32_t stages = boot_stages_;
+    for (int k = 0; k < NB_BOOT_STAGES; ++k) {
+        if (stages & (1u << k)) {
+            nb_boot_seq_stage(&boot_seq_, static_cast<nb_boot_stage_t>(k), now);
+        }
+    }
+    switch (Application::GetInstance().GetDeviceState()) {
+        case kDeviceStateUnknown:
+        case kDeviceStateStarting:
+            break;
+        case kDeviceStateActivating:
+            nb_boot_seq_stage(&boot_seq_, NB_BOOT_STAGE_WIFI, now);
+            break;
+        case kDeviceStateWifiConfiguring:
+        case kDeviceStateUpgrading:
+        case kDeviceStateAudioTesting:
+        case kDeviceStateFatalError:
+            nb_boot_seq_release(&boot_seq_);
+            break;
+        default:
+            nb_boot_seq_stage(&boot_seq_, NB_BOOT_STAGE_WIFI, now);
+            nb_boot_seq_stage(&boot_seq_, NB_BOOT_STAGE_SERVER, now);
+            break;
+    }
+    {
+        std::lock_guard<std::mutex> lock(banner_mutex_);
+        if (banner_.kind >= NB_BANNER_ERROR) {
+            nb_boot_seq_release(&boot_seq_);
+        }
+    }
+    if (boot_skip_.exchange(false)) {
+        nb_boot_seq_skip(&boot_seq_, now);
+    }
+
+    nb_boot_frame_t frame;
+    nb_boot_seq_update(&boot_seq_, now, &frame);
+    if (frame.chord && boot_chord_) {
+        boot_chord_();
+    }
+    if (nb_boot_seq_done(&boot_seq_)) {
+        EndBoot(now);
+        return;
+    }
+
+    const int64_t started = esp_timer_get_time();
+    nb_boot_box_t drawn;
+    nb_boot_render(boot_scene_, &frame, boot_pixels_, &drawn);
+    boot_render_us_ += static_cast<uint32_t>(esp_timer_get_time() - started);
+    // The pixels changed under the same pointer.
+    lv_image_cache_drop(&boot_image_);
+
+    // Repaint what this frame draws and what the last one did.
+    nb_boot_box_t dirty = drawn;
+    if (boot_drawn_.x1 >= boot_drawn_.x0) {
+        if (dirty.x1 < dirty.x0) {
+            dirty = boot_drawn_;
+        } else {
+            dirty.x0 = std::min(dirty.x0, boot_drawn_.x0);
+            dirty.y0 = std::min(dirty.y0, boot_drawn_.y0);
+            dirty.x1 = std::max(dirty.x1, boot_drawn_.x1);
+            dirty.y1 = std::max(dirty.y1, boot_drawn_.y1);
+        }
+    }
+    if (!first_frame_queued_) {
+        lv_obj_invalidate(face_);
+    } else if (dirty.x1 >= dirty.x0) {
+        const lv_area_t area = {dirty.x0, dirty.y0, dirty.x1, dirty.y1};
+        lv_obj_invalidate_area(face_, &area);
+    }
+    boot_drawn_ = drawn;
+    boot_frames_++;
+    first_frame_queued_ = true;
+}
+
+void FaceDisplay::EndBoot(uint32_t now) {
+    boot_active_ = false;
+    lv_image_cache_drop(&boot_image_);
+    heap_caps_free(boot_pixels_);
+    heap_caps_free(boot_scene_);
+    boot_pixels_ = nullptr;
+    boot_scene_ = nullptr;
+    const uint32_t took = now - boot_seq_.start_ms;
+    ESP_LOGI(TAG, "Boot screen done: %lu ms, %lu frames (%.1f fps), %lu us to render each",
+             static_cast<unsigned long>(took), static_cast<unsigned long>(boot_frames_),
+             took > 0 ? boot_frames_ * 1000.0f / took : 0.0f,
+             static_cast<unsigned long>(boot_frames_ > 0 ? boot_render_us_ / boot_frames_ : 0));
+    // The avatar starts from the frame the boot screen ended on.
+    have_drawn_ = false;
+    last_tick_ms_ = now;
+}
+
+void FaceDisplay::OnRefreshReady(lv_event_t* event) {
+    auto* self = static_cast<FaceDisplay*>(lv_event_get_user_data(event));
+    if (!self->first_frame_queued_ || self->first_frame_told_) {
+        return;
+    }
+    self->first_frame_told_ = true;
+    if (self->first_frame_listener_) {
+        self->first_frame_listener_();
+    }
 }
 
 void FaceDisplay::SetEmotion(const char* emotion) {
@@ -895,6 +1086,11 @@ void FaceDisplay::OnTimer(lv_timer_t* timer) {
 }
 
 void FaceDisplay::Tick() {
+    if (boot_active_) {
+        BootTick(NowMs());
+        ticks_++;
+        return;
+    }
     nb_source_t winner = NB_SOURCE_COUNT;
     nb_expression_t expression = arbiter_.Resolve(&winner);
     if (expression != shown_) {
@@ -969,6 +1165,7 @@ void FaceDisplay::Tick() {
     nb_overlay_update(&overlay_, &channels_in, now, &overlay_frame_);
     PlaceChannels();
     InvalidateChanged(now);
+    first_frame_queued_ = true;
     ticks_++;
 }
 
@@ -1079,6 +1276,15 @@ void FaceDisplay::UpdateBanner() {
 
 void FaceDisplay::OnDraw(lv_event_t* event) {
     auto* self = static_cast<FaceDisplay*>(lv_event_get_user_data(event));
+    if (self->boot_active_) {
+        lv_area_t area;
+        lv_obj_get_coords(self->face_, &area);
+        lv_draw_image_dsc_t dsc;
+        lv_draw_image_dsc_init(&dsc);
+        dsc.src = &self->boot_image_;
+        lv_draw_image(lv_event_get_layer(event), &dsc, &area);
+        return;
+    }
     if (!self->frame_.enabled) {
         return;
     }

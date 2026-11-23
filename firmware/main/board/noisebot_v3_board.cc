@@ -71,6 +71,10 @@
 
 #define TAG "NoiseBotV3Board"
 
+// The boot chord (tools/gen_sons.py --boot), embedded by main/CMakeLists.txt.
+extern const char boot_chord_ogg_start[] asm("_binary_boot_chord_ogg_start");
+extern const char boot_chord_ogg_end[] asm("_binary_boot_chord_ogg_end");
+
 // Duplex I2S codec for the INMP441: reads the slot selected by the mic's L/R
 // pin, high-passes the signal and honours input_gain_ (dB) like the codecs
 // with a PGA do. It also reports how loud the mic and the speaker are, for
@@ -358,6 +362,20 @@ private:
     int missing_notices_ = 0;           // store task only
     uint32_t last_missing_notice_ms_ = 0;
 
+    // A reset the firmware did not ask for: a crash, a watchdog or the supply sagging.
+    static bool IsFaultReset(esp_reset_reason_t reason) {
+        switch (reason) {
+            case ESP_RST_PANIC:
+            case ESP_RST_INT_WDT:
+            case ESP_RST_TASK_WDT:
+            case ESP_RST_WDT:
+            case ESP_RST_BROWNOUT:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     static const char* ResetReasonName(esp_reset_reason_t reason) {
         switch (reason) {
             case ESP_RST_POWERON: return "power on";
@@ -481,7 +499,18 @@ public:
 #endif
         InitializeSpi();
         InitializeDisplay();
-        GetBacklight()->RestoreBrightness();
+        // The boot screen (D-037): not after a crash, when the face should come
+        // back at once. The backlight waits for its first frame, so the panel's
+        // power-on noise is never seen.
+        display_->SetBootShow(!IsFaultReset(esp_reset_reason()));
+        display_->SetFirstFrameListener([this] { GetBacklight()->RestoreBrightness(); });
+        display_->SetBootChord([] {
+            // On the main task: decoding the sound has no place on the LVGL task.
+            Application::GetInstance().Schedule([] {
+                Application::GetInstance().GetAudioService().PlaySound(std::string_view(
+                    boot_chord_ogg_start, boot_chord_ogg_end - boot_chord_ogg_start));
+            });
+        });
         InitializeButtons();
         ImuProbeAtBoot();
         static InitiativeModifier initiative(arbiter_, behavior_, personality_);
@@ -524,11 +553,13 @@ public:
         static ArcModifier arcs(arbiter_, behavior_, mood_, energy, display_);
         static MotionService motion(SERVO_ID_PAN, SERVO_ID_TILT, &sounds);
         motion.SetSafetySink([display = display_](bool stopped) { display->SetSafetyStop(stopped); });
+        display_->SetBootStage(NB_BOOT_STAGE_SAFETY);
         static HeadBehavior head(motion, display_, behavior_, energy);
         RegisterHeadTools(motion, head);
         StartMotionBench(motion);  // bench builds only
         static TouchModifier touch(BODY_TOUCH_CHANNEL, arbiter_, mood_, behavior_, memory_, arcs,
                                    head);
+        touch.SetTouchListener([display = display_] { display->SkipBootScreen(); });
         static BodyModifier body(arbiter_, behavior_);
         static ImuService imu;
         imu.SetListener([](nb_imu_event_t event, float, bool lying) { body.OnImu(event, lying); });

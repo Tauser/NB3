@@ -18,6 +18,8 @@
 #include "core/nb_avatar.h"
 #include "core/nb_gaze.h"
 #include "core/nb_banner.h"
+#include "core/nb_boot_render.h"
+#include "core/nb_boot_seq.h"
 #include "display/lcd_display.h"
 #include "display/lvgl_display/lvgl_font.h"
 
@@ -74,6 +76,22 @@ public:
     void SetHideSubtitle(bool) override {}
     void SetTheme(Theme* theme) override;
 
+    // The boot screen (core/nb_boot_seq, D-037) plays from SetupUI() until the
+    // server answers, then the avatar takes over. The board sets these before
+    // SetupUI(): whether to play it at all (not after a crash: the face comes
+    // back at once), what to do once the first frame is on the panel (the
+    // backlight, so the panel's power-on garbage is never seen) and how to play
+    // the chord as the name locks in. Both run on the LVGL task.
+    void SetBootShow(bool show) { boot_show_ = show; }
+    void SetFirstFrameListener(std::function<void()> listener) {
+        first_frame_listener_ = std::move(listener);
+    }
+    void SetBootChord(std::function<void()> chord) { boot_chord_ = std::move(chord); }
+    // A stage of the boot was reached (the status dots). Any task, any time.
+    void SetBootStage(nb_boot_stage_t stage) { boot_stages_ |= 1u << stage; }
+    // A touch: the rest of the boot screen is skipped. Any task.
+    void SkipBootScreen() { boot_skip_ = true; }
+
     // From the energy: the calmest arousal the gaze may show.
     void SetEnergy(float arousal);
     // From the behavior, on entering or leaving sleep (eyes nearly shut, no
@@ -118,6 +136,10 @@ public:
 private:
     static void OnTimer(lv_timer_t* timer);
     static void OnDraw(lv_event_t* event);
+    static void OnRefreshReady(lv_event_t* event);
+    bool StartBoot();
+    void BootTick(uint32_t now);
+    void EndBoot(uint32_t now);
     void Tick();
     void InvalidateChanged(uint32_t now);
     void ShowBanner(nb_banner_kind_t kind, const char* text, uint32_t timeout_ms);
@@ -163,6 +185,24 @@ private:
     lv_area_t drawn_box_[kDrawGroups] = {};
     uint32_t drawn_hash_[kDrawGroups] = {};
     uint32_t last_full_ms_ = 0;
+
+    // Boot screen. boot_scene_ and boot_pixels_ live in PSRAM only while it
+    // plays (LVGL task, after SetupUI()).
+    bool boot_show_ = true;
+    std::function<void()> first_frame_listener_;
+    std::function<void()> boot_chord_;
+    std::atomic<uint32_t> boot_stages_{0};
+    std::atomic<bool> boot_skip_{false};
+    bool boot_active_ = false;
+    bool first_frame_queued_ = false;  // a frame was invalidated: the next refresh shows it
+    bool first_frame_told_ = false;
+    uint32_t boot_frames_ = 0;
+    uint32_t boot_render_us_ = 0;
+    nb_boot_seq_t boot_seq_ = {};
+    nb_boot_scene_t* boot_scene_ = nullptr;
+    uint16_t* boot_pixels_ = nullptr;
+    lv_image_dsc_t boot_image_ = {};
+    nb_boot_box_t boot_drawn_ = {0, 0, -1, -1};
 
     // System banner. xiaozhi calls arrive from other tasks and only touch
     // banner_ and last_status_ under banner_mutex_ (held for microseconds);
