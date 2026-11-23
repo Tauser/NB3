@@ -136,6 +136,28 @@ else()
     set(NB3_WAKE_MODEL "wake/nexo.tflite")
 endif()
 
+# --- Web search key ------------------------------------------------------------
+# NB3_TAVILY_API_KEY=tvly-... in firmware/.env (gitignored). It is compiled
+# into the firmware, so a binary built with it must not be shared. Without a
+# key the self.web.search tool is simply not offered. Creating the file
+# needs `idf.py reconfigure`; edits to it re-run CMake by themselves.
+set(NB3_ENV_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../.env")
+set(NB3_TAVILY_API_KEY "")
+if(EXISTS "${NB3_ENV_FILE}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${NB3_ENV_FILE}")
+    file(STRINGS "${NB3_ENV_FILE}" _nb3_env_lines REGEX "^[ \t]*NB3_TAVILY_API_KEY[ \t]*=")
+    if(_nb3_env_lines)
+        list(GET _nb3_env_lines -1 _nb3_env_line)
+        string(REGEX REPLACE "^[ \t]*NB3_TAVILY_API_KEY[ \t]*=[ \t]*\"?([^\"]*)\"?[ \t\r]*$"
+               "\\1" NB3_TAVILY_API_KEY "${_nb3_env_line}")
+    endif()
+endif()
+if(NB3_TAVILY_API_KEY AND NOT NB3_TAVILY_API_KEY MATCHES "^tvly-[A-Za-z0-9_-]+$")
+    message(WARNING "NB3_TAVILY_API_KEY in firmware/.env is not a Tavily key (tvly-...): "
+                    "web search left out")
+    set(NB3_TAVILY_API_KEY "")
+endif()
+
 idf_component_register(SRCS ${NB3_SOURCES} ${XIAOZHI_SOURCES}
                     EMBED_FILES ${LANG_SOUNDS} ${COMMON_SOUNDS} "${NB3_WAKE_MODEL}"
                     INCLUDE_DIRS ${NB3_INCLUDE_DIRS} ${XIAOZHI_INCLUDE_DIRS}
@@ -199,6 +221,15 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     # no caption, in random order, for the reading test (face/face_quiz).
     if(NB3_FACE_QUIZ)
         target_compile_definitions(${COMPONENT_LIB} PRIVATE NB3_FACE_QUIZ=1)
+    endif()
+
+    # Only the web search shell sees the key, so changing it rebuilds one file.
+    if(NB3_TAVILY_API_KEY)
+        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/mcp/web_search_tools.cc"
+            PROPERTIES COMPILE_DEFINITIONS "NB3_TAVILY_API_KEY=\"${NB3_TAVILY_API_KEY}\"")
+        message(STATUS "NB3: web search on (key from firmware/.env)")
+    else()
+        message(STATUS "NB3: web search off (no NB3_TAVILY_API_KEY in firmware/.env)")
     endif()
 
     # NB3's own code builds warning-free; xiaozhi sources keep their flags.

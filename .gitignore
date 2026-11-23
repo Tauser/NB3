@@ -24,3 +24,6 @@ tools/design/face_gallery/out/
 
 # Agent worktrees (Claude Code)
 .claude/worktrees/
+
+# Local keys compiled into the firmware (NB3_TAVILY_API_KEY); see firmware/.env.example
+.env

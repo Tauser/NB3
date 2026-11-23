@@ -878,6 +878,33 @@ trilho lógico) e ids conhecidos.
 
 ## Pendências transversais
 
+- [~] **Busca na web (D-036):** `self.web.search` chama o Tavily direto do robô;
+  núcleo `nb_web_search` e leitor tolerante `nb_json_text` com host-tests
+  (`test_web_search`, `test_json`), chave em `firmware/.env` (modelo em
+  `firmware/.env.example`) e padrão `tvly-` no scan de segredos. Falta: build,
+  gravação e teste de voz com perguntas atuais; medir no log `web_search` o
+  tempo da busca (loop principal parado) e a memória interna mínima; conferir
+  as respostas sem rede e com chave inválida; ajustar a descrição se o LLM
+  não chamar a busca quando deveria.
+  - Placa (23/11): duas buscas por voz, HTTP 200, 5,8 s (primeira, com
+    DNS + TLS) e 2,9 s; memória interna livre ~29 KB durante a busca, mínima
+    de 22 KB desde o boot, sem erro nem reinício; a tela seguiu a 23 fps com
+    o loop principal parado. Clima de Curitiba foi para o `get_weather` do
+    servidor (respondeu Brasília): a descrição agora manda usar a busca para
+    cidade citada. Tempo limite por espera subiu para 8 s e o log registra a
+    frase, `news` e o período pedidos.
+  - A mão de pensando não aparecia durante a busca: o aviso `% <ferramenta>...`
+    do xiaozhi.me contava como primeira frase da resposta. `nb_turn_is_tool_call`
+    (host-test) faz a face ignorá-lo; na placa a mão aparece durante a busca.
+  - Segundo teste (23/11): 4 buscas, 2,3–3,6 s, clima de Curitiba certo (o LLM
+    ainda tenta o `get_weather` antes e completa com a busca); memória interna
+    mínima caiu para 19 KB na terceira busca. Falta: sem rede e chave inválida.
+- [ ] **Panic no boot na troca de tema dos assets (23/11):** `Cache error`
+  (Dbus write rejected) no `taskLVGL`, dentro de `lv_free` do pool TLSF ao
+  desenhar o olho (`Painter::Line`), no mesmo instante de "Refreshing display
+  theme". Parece corrupção do heap do LVGL por acesso fora do lock na troca de
+  tema/fontes; o boot seguinte passou. Não há rastro da busca no backtrace.
+  Investigar.
 - [~] **AEC/gate após revisão de bancada:** delay selecionável por Kconfig,
   mantido o default 120 sem alegar medição; comparação 120 × 0 documentada e
   teste host de reordenação das callbacks. Gate exige três quadros consecutivos

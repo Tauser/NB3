@@ -437,6 +437,119 @@ bool nb_json_string(const char *text, const nb_json_tok_t *tok, char *out, size_
     return true;
 }
 
+// One decoded character of a string token starting at text[*i]; *i ends on
+// its last byte. Escapes are decoded, raw UTF-8 sequences kept whole.
+static size_t text_char(const char *text, uint32_t end, uint32_t *i, char *piece) {
+    const unsigned char c = (unsigned char)text[*i];
+    if (c == '\\') {
+        const char e = text[++*i];
+        switch (e) {
+            case 'b': case 'f': case 'n': case 'r': case 't':
+                piece[0] = ' ';
+                return 1;
+            case 'u': {
+                uint32_t cp = read_u16(text + *i + 1);
+                *i += 4;
+                if (cp >= 0xD800 && cp <= 0xDBFF && *i + 6 < end && text[*i + 1] == '\\' &&
+                    text[*i + 2] == 'u') {
+                    const uint32_t lo = read_u16(text + *i + 3);
+                    if (lo >= 0xDC00 && lo <= 0xDFFF) {
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                        *i += 6;
+                    } else {
+                        cp = 0xFFFD;
+                    }
+                } else if (cp >= 0xD800 && cp <= 0xDFFF) {
+                    cp = 0xFFFD;
+                }
+                if (cp < 0x20 || cp == 0x7F) {
+                    cp = ' ';
+                }
+                return utf8_put(cp, piece);
+            }
+            default:
+                piece[0] = e;  // \" \\ \/
+                return 1;
+        }
+    }
+    size_t len = 1;
+    if (c >= 0xF0) {
+        len = 4;
+    } else if (c >= 0xE0) {
+        len = 3;
+    } else if (c >= 0xC0) {
+        len = 2;
+    }
+    if (*i + len > end) {
+        len = 1;
+    }
+    memcpy(piece, text + *i, len);
+    *i += (uint32_t)(len - 1);
+    if (len == 1 && c < 0x20) {
+        piece[0] = ' ';
+    }
+    return len;
+}
+
+bool nb_json_text(const char *text, const nb_json_tok_t *tok, char *out, size_t cap, bool *cut) {
+    if (cut != NULL) {
+        *cut = false;
+    }
+    if (tok == NULL || tok->type != NB_JSON_STRING || out == NULL || cap == 0) {
+        return false;
+    }
+    static const char kEllipsis[] = "\xE2\x80\xA6";  // …
+    const size_t limit = cap - 1;
+    size_t n = 0;
+    bool overflow = false;
+    for (uint32_t i = tok->start; i < tok->end; i++) {
+        char piece[4];
+        const size_t plen = text_char(text, tok->end, &i, piece);
+        if (plen == 1 && piece[0] == ' ') {
+            if (n == 0 || out[n - 1] == ' ') {
+                continue;
+            }
+        }
+        if (n + plen > limit) {
+            overflow = true;
+            break;
+        }
+        memcpy(out + n, piece, plen);
+        n += plen;
+    }
+    if (overflow && limit > sizeof(kEllipsis) - 1) {
+        // Room for the ellipsis, without splitting a character.
+        while (n > 0 && n + sizeof(kEllipsis) - 1 > limit) {
+            n--;
+            while (n > 0 && ((unsigned char)out[n] & 0xC0) == 0x80) {
+                n--;
+            }
+        }
+        // End on a word when one ends in the last quarter.
+        size_t space = n;
+        while (space > 0 && out[space - 1] != ' ') {
+            space--;
+        }
+        if (space > 0 && space > n - n / 4) {
+            n = space;
+        }
+    }
+    while (n > 0 && out[n - 1] == ' ') {
+        n--;
+    }
+    if (overflow) {
+        if (n + sizeof(kEllipsis) - 1 <= limit) {
+            memcpy(out + n, kEllipsis, sizeof(kEllipsis) - 1);
+            n += sizeof(kEllipsis) - 1;
+        }
+        if (cut != NULL) {
+            *cut = true;
+        }
+    }
+    out[n] = '\0';
+    return true;
+}
+
 bool nb_json_number(const char *text, const nb_json_tok_t *tok, double *out) {
     if (tok == NULL || tok->type != NB_JSON_NUMBER) {
         return false;

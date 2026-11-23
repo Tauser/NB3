@@ -74,6 +74,12 @@ int nb_json_find(const char *text, const nb_json_tok_t *toks, int obj, const cha
 // escaped, holding a control character (NUL included), or longer than
 // cap - 1.
 bool nb_json_string(const char *text, const nb_json_tok_t *tok, char *out, size_t cap);
+// Lenient variant for third-party text (web snippets): control characters
+// and runs of whitespace become one space, ends are trimmed, broken escapes
+// become U+FFFD, and text longer than cap - 1 is cut at a character (and,
+// when close, a word) boundary with "…" appended. *cut (optional) says
+// whether that happened. False only if tok is not a string or cap is 0.
+bool nb_json_text(const char *text, const nb_json_tok_t *tok, char *out, size_t cap, bool *cut);
 bool nb_json_number(const char *text, const nb_json_tok_t *tok, double *out);
 // Integral numbers within [min, max] only.
 bool nb_json_int(const char *text, const nb_json_tok_t *tok, int64_t min, int64_t max,

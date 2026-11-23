@@ -122,8 +122,47 @@ static void test_writer_overflow_fails_cleanly(void) {
     NB_CHECK_EQ_INT(0, nb_jw_finish(&w));
 }
 
+static void test_text_is_lenient(void) {
+    const char *s = "{\"a\":\"  linha 1\\n\\n\\tlinha\\u0001 2 \\ud800x  \",\"n\":1}";
+    NB_CHECK(parse(s) > 0);
+    char out[64];
+    bool cut = true;
+    NB_CHECK(nb_json_text(s, &toks[2], out, sizeof(out), &cut));
+    NB_CHECK(!cut);
+    NB_CHECK_EQ_STR("linha 1 linha 2 \xEF\xBF\xBDx", out);  // lone surrogate -> U+FFFD
+    NB_CHECK(!nb_json_text(s, &toks[4], out, sizeof(out), NULL));  // not a string
+    NB_CHECK(!nb_json_text(s, &toks[2], out, 0, NULL));
+}
+
+static void test_text_cuts_on_boundaries(void) {
+    // Raw UTF-8 "é" (2 bytes) must never be split.
+    const char *s = "{\"a\":\"\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\"}";
+    NB_CHECK(parse(s) > 0);
+    char out[9];  // room for 8 bytes: 2 x "é" + "…" (3) = 7
+    bool cut = false;
+    NB_CHECK(nb_json_text(s, &toks[2], out, sizeof(out), &cut));
+    NB_CHECK(cut);
+    NB_CHECK_EQ_STR("\xC3\xA9\xC3\xA9\xE2\x80\xA6", out);
+
+    // A word that ends near the cut wins over a half word.
+    const char *w = "{\"a\":\"um dois tres quatro cinco seis sete\"}";
+    NB_CHECK(parse(w) > 0);
+    char words[24];
+    NB_CHECK(nb_json_text(w, &toks[2], words, sizeof(words), &cut));
+    NB_CHECK(cut);
+    NB_CHECK_EQ_STR("um dois tres quatro\xE2\x80\xA6", words);
+
+    // Too small for the ellipsis: plain cut.
+    char tiny[3];
+    NB_CHECK(nb_json_text(w, &toks[2], tiny, sizeof(tiny), &cut));
+    NB_CHECK(cut);
+    NB_CHECK_EQ_STR("um", tiny);
+}
+
 int main(void) {
     NB_RUN(test_writer_round_trip);
+    NB_RUN(test_text_is_lenient);
+    NB_RUN(test_text_cuts_on_boundaries);
     NB_RUN(test_strings_unescape);
     NB_RUN(test_integers_are_strict);
     NB_RUN(test_malformed_text_is_rejected);
