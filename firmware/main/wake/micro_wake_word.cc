@@ -30,11 +30,11 @@ constexpr int kSampleRate = 16000;
 constexpr int kFeatureSize = 40;
 
 // Detection tuning for the current Nexo model. Its ROC on synthetic voices
-// shows no misses at any cutoff below 1.0 and one false accept in ~5 h of
-// party noise at 0.73, so 0.90 leaves margin both ways until real recordings
-// say otherwise. Near misses above 0.40 are logged to tune it.
+// shows no misses at any cutoff below 1.0. In the room, background speech woke
+// it at 230 and 238 while a real call scored 253, so the cutoff sits between
+// them. Near misses above 0.40 are logged to tune it.
 constexpr nb_wake_detect_config_t kDetectConfig = {
-    .cutoff = 229,        // 0.90
+    .cutoff = 240,        // 0.94
     .window = 5,          // 150 ms of probabilities
     .warmup_steps = 34,   // ~1 s after Start
     .report_floor = 102,  // 0.40

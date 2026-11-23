@@ -1043,7 +1043,11 @@ trilho lógico) e ids conhecidos.
   - Histórico no console (22/11): ao abrir o cartão no boot, o `TalkLog`
     escreve as últimas 80 linhas (`TalkLog: | ...`), então um reset pela
     COM5 mostra o histórico sem painel nem cartão.
-    Falta: pegar uma conversa não pedida com a origem registrada.
+  - Conversas "sozinhas" explicadas (22/11): duas foram wake word falso
+    com fala no ambiente (230 e 238/255, corte 229), e nas duas o servidor
+    "ouviu" "Obrigado."; um chamado real deu 253. Corte subiu para 240
+    (`wake/micro_wake_word.cc`), confirmado no boot (`cutoff 240/255`).
+    Falta: ver se o "Nexo" falado de longe ou baixo ainda passa de 240.
 - [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
   casca `behavior/listen_timeout`): escutando sem mudança no VAD por
   `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice
