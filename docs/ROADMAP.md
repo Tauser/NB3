@@ -899,7 +899,7 @@ trilho lógico) e ids conhecidos.
   - Segundo teste (23/11): 4 buscas, 2,3–3,6 s, clima de Curitiba certo (o LLM
     ainda tenta o `get_weather` antes e completa com a busca); memória interna
     mínima caiu para 19 KB na terceira busca. Falta: sem rede e chave inválida.
-- [~] **Panic no boot na troca de tema dos assets (23/11):** `Cache error`
+- [x] **Panic no boot na troca de tema dos assets (23/11):** `Cache error`
   (Dbus write rejected) no `taskLVGL`, dentro de `lv_free` do pool TLSF ao
   desenhar o olho (`Painter::Line`), no mesmo instante de "Refreshing display
   theme"; o boot seguinte passou. Não há rastro da busca no backtrace.
@@ -913,8 +913,9 @@ trilho lógico) e ids conhecidos.
   esse caso tem outro bit (`DBUS_ACS_MSK_DC`) e outra mensagem. Correção: o
   patch segura o lock (recursivo) do display do fim dos srmodels até o fim do
   `Apply`; `FaceDisplay::SetTheme` também pega o lock (a ferramenta
-  `self.screen.set_theme` o chama sem ele). Host-tests 51/51. Falta: build
-  limpo e vários boots seguidos na placa sem panic.
+  `self.screen.set_theme` o chama sem ele). Host-tests 51/51, build limpo e,
+  na placa (23/11), 10 boots seguidos por reset, todos passando por
+  "Refreshing display theme" sem panic nem timeout do lock, até "Em espera".
 - [~] **AEC/gate após revisão de bancada:** delay selecionável por Kconfig,
   mantido o default 120 sem alegar medição; comparação 120 × 0 documentada e
   teste host de reordenação das callbacks. Gate exige três quadros consecutivos
