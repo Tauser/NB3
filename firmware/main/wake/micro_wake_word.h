@@ -50,6 +50,7 @@ public:
 private:
     void ResetLocked();
     void PushFrame(const uint16_t* values);
+    void Summarize(const int16_t* samples, size_t count);
 
     static std::function<void(uint8_t, bool)>& DetectionSink();
 
@@ -71,5 +72,13 @@ private:
     size_t input_frames_ = 0;  // feature frames per inference (the model's stride)
     size_t frames_ = 0;        // frames buffered for the next inference
     float input_scale_ = 0.0f;
+
+    // What the detector got while waiting for the wake word, logged every
+    // kSummaryUs: tells a deaf detector (no audio, silent audio) from a
+    // weak one (audio, low scores) without waiting for a near miss.
+    int64_t summary_start_us_ = 0;
+    uint32_t summary_inferences_ = 0;
+    uint8_t summary_max_prob_ = 0;
+    int summary_peak_ = 0;
     int input_zero_point_ = 0;
 };

@@ -1,5 +1,6 @@
 #include "wake/micro_wake_word.h"
 
+#include <cmath>
 #include <cstring>
 
 #include <esp_heap_caps.h>
@@ -43,6 +44,8 @@ constexpr nb_wake_detect_config_t kDetectConfig = {
 // A sentence's text arrives when its audio starts streaming, while the end of
 // the previous sentence can still be in the playback queue.
 constexpr int64_t kOwnVoiceTailUs = 1500 * 1000;
+
+constexpr int64_t kSummaryUs = 10 * 1000 * 1000;
 
 // The model needs ~ tens of KB; the arena lives in PSRAM because internal RAM
 // is scarce and one inference every 30 ms is light. The used size is logged.
@@ -191,6 +194,10 @@ void MicroWakeWord::Start() {
         return;
     }
     ResetLocked();
+    summary_start_us_ = esp_timer_get_time();
+    summary_inferences_ = 0;
+    summary_max_prob_ = 0;
+    summary_peak_ = 0;
     own_voice_ = false;
     own_voice_until_us_ = 0;
     running_ = true;
@@ -213,6 +220,9 @@ void MicroWakeWord::OnSpokenText(const std::string& text) {
 
 void MicroWakeWord::FeedMono(const int16_t* samples, size_t count) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (running_) {
+        Summarize(samples, count);
+    }
     while (running_ && count > 0) {
         size_t read = 0;
         FrontendOutput frame = FrontendProcessSamples(&frontend_, samples, count, &read);
@@ -240,6 +250,10 @@ void MicroWakeWord::PushFrame(const uint16_t* values) {
 
     uint8_t peak = 0;
     const uint8_t probability = interpreter_->output(0)->data.uint8[0];
+    summary_inferences_++;
+    if (probability > summary_max_prob_) {
+        summary_max_prob_ = probability;
+    }
     switch (nb_wake_detect_step(&detect_, probability, &peak)) {
     case NB_WAKE_DETECTED: {
         const bool ignored = own_voice_ || esp_timer_get_time() < own_voice_until_us_;
@@ -264,4 +278,28 @@ void MicroWakeWord::PushFrame(const uint16_t* values) {
     case NB_WAKE_NONE:
         break;
     }
+}
+
+// Under mutex_, while running.
+void MicroWakeWord::Summarize(const int16_t* samples, size_t count) {
+    for (size_t i = 0; i < count; i++) {
+        const int v = samples[i] < 0 ? -samples[i] : samples[i];
+        if (v > summary_peak_) {
+            summary_peak_ = v;
+        }
+    }
+    const int64_t now = esp_timer_get_time();
+    if (now - summary_start_us_ < kSummaryUs) {
+        return;
+    }
+    const float peak_dbfs =
+        summary_peak_ > 0 ? 20.0f * log10f(summary_peak_ / 32767.0f) : -120.0f;
+    ESP_LOGI(TAG, "Listening for \"%s\": %lu inferences in %lld s, max %u/255, input peak %.0f dBFS",
+             wake_word_.c_str(), (unsigned long)summary_inferences_,
+             (long long)((now - summary_start_us_) / 1000000), (unsigned)summary_max_prob_,
+             peak_dbfs);
+    summary_start_us_ = now;
+    summary_inferences_ = 0;
+    summary_max_prob_ = 0;
+    summary_peak_ = 0;
 }
