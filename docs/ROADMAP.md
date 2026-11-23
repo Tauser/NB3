@@ -878,16 +878,17 @@ trilho lógico) e ids conhecidos.
 
 ## Pendências transversais
 
-- [~] **Tela de boot (D-037):** mockup aprovado em 23/11 (Sintonia). Feito:
-  núcleos C17 `nb_boot_seq` (linha do tempo, etapas, nome respirando até o
-  servidor, limite de 15 s, pulo) e `nb_boot_render` (grãos, canais RGB,
-  onda, reflexo, dobra, olhos nas caixas do avatar) com `test_boot`; glifo do
-  nome por `tools/design/gen_boot_glyph.ps1`; `FaceDisplay` toca a tela de
-  boot e entrega ao avatar; luz de fundo depois do primeiro quadro; quatro
-  pontos (tela, motion_safety, Wi-Fi, servidor); toque pula; reset por falha
-  não toca; acorde embutido. Falta: validar na placa (fps, tempo de render,
-  emenda com o avatar, se o acorde toca, quanto o boot atrasa) e trocar o
-  glifo Arial Black pela Unbounded.
+- [~] **Tela de boot (D-037):** Despertar aprovado em 23/11 no lugar da
+  Sintonia (13 fps com os grãos). Feito: `nb_boot_seq` (abertura, nome
+  respirando até o servidor, limite de 15 s, final de 1,75 s, pulo, orelhas e
+  sons na mesma linha do tempo) e `nb_boot_render` (linha que abre no nome,
+  reflexo, dobra, linha até os olhos, abertura, piscada) com `test_boot`;
+  `nb_led_anim_render_levels` com teste em `test_led_anim`; `BootEars` liga a
+  tela ao MoodLights; três sons embutidos (zumbido, acorde, olá). Placa
+  (23/11): 21 fps na abertura, 23 esperando, 19 no final; tela de boot de
+  14,7 s com 11 s esperando o servidor; nenhum som descartado. Falta: conferir
+  a olho e de ouvido (orelhas, sons, emenda com o avatar), trocar o glifo
+  Arial Black pela Unbounded.
 - [~] **Busca na web (D-036):** `self.web.search` chama o Tavily direto do robô;
   núcleo `nb_web_search` e leitor tolerante `nb_json_text` com host-tests
   (`test_web_search`, `test_json`), chave em `firmware/.env` (modelo em

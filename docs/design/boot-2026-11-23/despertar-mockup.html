@@ -1,0 +1,413 @@
+<title>NEXO Despertar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the robot's head (screen between its LED ears) beside the controls,
+   then the four moments of the boot as columns: screen, LEDs, sound.
+   A single dark look on purpose: it is the robot's own screen world. */
+:root {
+  --bg: #0a0e11;
+  --panel: #10161a;
+  --line: #1d272d;
+  --fg: #dde7eb;
+  --muted: #7f8d95;
+  --accent: #7fd8f5;   /* the ice of the name and the LEDs */
+  --mood: #8fe3b0;     /* an example mood colour after waking */
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 36px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(28px, 4.4vw, 42px); line-height: 1.08; margin: 6px 0 10px; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 500; font-size: 18px; margin: 0 0 14px; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 64ch; margin: 0; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+@media (max-width: 820px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+
+.head { display: grid; grid-template-columns: 22px minmax(0, 1fr) 22px; gap: 14px; align-items: center;
+  background: #06090b; border: 1px solid var(--line); border-radius: 28px; padding: 22px 16px; }
+.ear { display: grid; gap: 12px; justify-items: center; }
+.led { width: 14px; height: 14px; border-radius: 50%; background: #161d21; transition: none; }
+.screen { position: relative; width: 100%; max-width: 592px; justify-self: center; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 296 / 240; max-width: 100%;
+  image-rendering: pixelated; background: #000; border-radius: 6px; outline: 1px solid #141b1f; }
+.now { margin-top: 10px; display: flex; justify-content: space-between; gap: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.now b { color: var(--fg); font-weight: 500; }
+
+.controls { display: grid; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+button { font: 600 14px var(--f-body); color: #061015; background: var(--accent); border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; }
+button:hover { filter: brightness(1.08); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 10px; }
+.row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+output { font-family: var(--f-mono); font-size: 12px; color: var(--fg); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+.tl { display: grid; gap: 14px; }
+.bar { display: flex; height: 30px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
+.bar div { display: flex; align-items: center; padding: 0 8px; font-family: var(--f-mono); font-size: 11px; white-space: nowrap; overflow: hidden; border-right: 1px solid var(--line); color: var(--fg); }
+.bar div:last-of-type { border-right: 0; }
+.bar .p1 { background: #0f1b20; } .bar .p2 { background: #12232a; } .bar .p3 { background: #0d1418; } .bar .p4 { background: #142a24; }
+.cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); left: 0; pointer-events: none; }
+
+.moments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .moments { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .moments { grid-template-columns: minmax(0, 1fr); } }
+.moment { border-top: 2px solid var(--line); padding-top: 12px; display: grid; gap: 8px; align-content: start; }
+.moment.on { border-top-color: var(--accent); }
+.moment h3 { font-family: var(--f-display); font-weight: 500; font-size: 15px; margin: 0; }
+.moment small { font-family: var(--f-mono); font-size: 11.5px; color: var(--accent); }
+.moment dl { margin: 0; display: grid; gap: 6px; }
+.moment dt { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.moment dd { margin: 0 0 4px; font-size: 13.5px; }
+
+.cost { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 720px) { .cost { grid-template-columns: minmax(0, 1fr); } }
+.cost div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.cost b { display: block; font-family: var(--f-mono); font-weight: 500; font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cost span { font-size: 13px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">NEXO · tela de boot · proposta 2</div>
+    <h1>Despertar</h1>
+    <p class="lede">O nome nasce de uma linha de luz, respira enquanto o servidor não responde e, quando o robô fica pronto, dobra de volta numa linha que se parte nos olhos. As orelhas de LED e três sons curtos acompanham cada passo. Tudo acontece na faixa do nome, sem grãos pela tela.</p>
+  </header>
+
+  <section class="stage" aria-label="Animação">
+    <div>
+      <div class="head">
+        <div class="ear" aria-label="Orelha esquerda"><span class="led" id="la"></span><span class="led" id="lb"></span></div>
+        <div class="screen"><canvas id="screen" width="296" height="240" aria-label="Tela do NEXO, 296 por 240"></canvas></div>
+        <div class="ear" aria-label="Orelha direita"><span class="led" id="ra"></span><span class="led" id="rb"></span></div>
+      </div>
+      <div class="now"><span>Agora: <b id="phase">Nome</b></span><span id="clock">1,90 s</span></div>
+    </div>
+
+    <div class="controls">
+      <button id="play" type="button">▶ Tocar</button>
+      <label class="check"><input type="checkbox" id="sound" checked> Com som</label>
+      <div class="field">
+        <label for="ready">Servidor responde em</label>
+        <div class="row"><input type="range" id="ready" min="1" max="10" step="0.1" value="3.5"><output id="readyOut">3,5 s</output></div>
+      </div>
+      <div class="field">
+        <label for="scrub">Posição</label>
+        <div class="row"><input type="range" id="scrub" min="0" max="7" step="0.01" value="1.9"><output id="scrubOut">1,90 s</output></div>
+      </div>
+      <p class="hint">A tela é desenhada no tamanho real (296 × 240) e ampliada sem suavizar, como na placa. Um toque no corpo pula direto para o avatar.</p>
+    </div>
+  </section>
+
+  <section class="tl" aria-label="Linha do tempo">
+    <h2>Os quatro momentos</h2>
+    <div class="bar" id="bar"><div class="p1">Ligar</div><div class="p2">Nome</div><div class="p3">Espera</div><div class="p4">Acordar</div><span class="cursor" id="cursor"></span></div>
+    <div class="moments">
+      <article class="moment" data-p="0">
+        <h3>Ligar</h3><small>0 – 0,5 s</small>
+        <dl>
+          <dt>Tela</dt><dd>Um ponto no centro se estica numa linha fina de luz, do tamanho do nome.</dd>
+          <dt>LEDs</dt><dd>As quatro acendem bem fracas, em azul-gelo.</dd>
+          <dt>Som</dt><dd>Um zumbido grave que cresce e some.</dd>
+        </dl>
+      </article>
+      <article class="moment" data-p="1">
+        <h3>Nome</h3><small>0,5 – 1,9 s</small>
+        <dl>
+          <dt>Tela</dt><dd>A linha se abre na vertical e revela NEXO; um brilho atravessa as letras.</dd>
+          <dt>LEDs</dt><dd>Enchem de baixo para cima nos dois lados.</dd>
+          <dt>Som</dt><dd>Acorde de sino (dó, sol, dó) quando o nome termina de abrir.</dd>
+        </dl>
+      </article>
+      <article class="moment" data-p="2">
+        <h3>Espera</h3><small>até o servidor, no máximo 15 s</small>
+        <dl>
+          <dt>Tela</dt><dd>O nome respira devagar; quatro pontos acendem com tela, segurança, Wi-Fi e servidor.</dd>
+          <dt>LEDs</dt><dd>Respiram junto com o nome.</dd>
+          <dt>Som</dt><dd>Silêncio.</dd>
+        </dl>
+      </article>
+      <article class="moment" data-p="3">
+        <h3>Acordar</h3><small>1,75 s depois do servidor</small>
+        <dl>
+          <dt>Tela</dt><dd>O nome dobra numa linha, ela se parte nos dois olhos, que abrem e piscam uma vez.</dd>
+          <dt>LEDs</dt><dd>Apagam um pouco na dobra, dão um pulso quando os olhos abrem e passam para a cor do humor.</dd>
+          <dt>Som</dt><dd>"Olá" de duas notas subindo (sol → dó) na abertura dos olhos.</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section aria-label="Custo na placa">
+    <h2>Por que fica leve na placa</h2>
+    <div class="cost">
+      <div><b>~10 mil px</b><span>redesenhados por quadro, só a faixa do nome ou dos olhos; a montagem com grãos chegava a 44 mil.</span></div>
+      <div><b>0 grãos</b><span>a fase que custava 39 ms por quadro some; o resto (nome, dobra, olhos, pontos) já roda no firmware.</span></div>
+      <div><b>3 sons</b><span>gerados pelo gen_sons.py e embutidos, como o acorde atual.</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const W = 296, H = 240, CX = W / 2, NY = 105, DOTY = 222;
+  const EYES = [{ x: 57, y: 59, w: 47, h: 108, r: 24 }, { x: 192, y: 59, w: 47, h: 108, r: 24 }];
+  const ICE = [127, 216, 245], MOOD = [143, 227, 176], OFF = [22, 29, 33];
+  const NAME_READY = 1.9, FINALE = 1.75, TAIL = 1.6;
+
+  const cv = document.getElementById('screen'), ctx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const leds = { la: $('la'), lb: $('lb'), ra: $('ra'), rb: $('rb') };
+
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const prog = (t, from, len) => clamp01((t - from) / len);
+  const outCubic = x => 1 - Math.pow(1 - x, 3);
+  const inOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const outBack = x => { const c1 = 1.4, c3 = c1 + 1, f = x - 1; return 1 + c3 * f * f * f + c1 * f * f; };
+  const inBack = x => 2.2 * x * x * x - 1.2 * x * x;
+  const breath = u => 1 - 0.22 * (1 - Math.cos(2 * Math.PI * u / 2.6)) / 2;
+  const fmt = s => s.toFixed(2).replace('.', ',') + ' s';
+
+  // The name, drawn once like the firmware's glyph: bold, 4 px tracking,
+  // shrunk to at most 190 px, with the ice gradient top to bottom.
+  let nameC = null, NW = 0, NH = 0, NL = 0;
+  function buildName() {
+    const fam = '"Unbounded","Arial Black",sans-serif', text = 'NEXO', track = 4;
+    const m = document.createElement('canvas').getContext('2d');
+    let size = 46, adv = [];
+    for (; size > 12; size -= 0.5) {
+      m.font = `700 ${size}px ${fam}`;
+      adv = [...text].map(ch => m.measureText(ch).width);
+      if (adv.reduce((a, b) => a + b, 0) + track * (text.length - 1) <= 190) break;
+    }
+    NW = Math.ceil(adv.reduce((a, b) => a + b, 0) + track * (text.length - 1));
+    NH = Math.ceil(size * 1.05);
+    nameC = document.createElement('canvas'); nameC.width = NW; nameC.height = NH;
+    const n = nameC.getContext('2d');
+    n.font = `700 ${size}px ${fam}`; n.textBaseline = 'middle'; n.fillStyle = '#fff';
+    let x = 0;
+    [...text].forEach((ch, i) => { n.fillText(ch, x, NH / 2); x += adv[i] + track; });
+    n.globalCompositeOperation = 'source-in';
+    const g = n.createLinearGradient(0, 0, 0, NH); g.addColorStop(0.15, '#e9f8fd'); g.addColorStop(0.9, '#74cdee');
+    n.fillStyle = g; n.fillRect(0, 0, NW, NH);
+    NL = Math.round(CX - NW / 2);
+  }
+  const sweepC = document.createElement('canvas'), sw = sweepC.getContext('2d');
+
+  function glowLine(x0, x1, y, a) {
+    if (x1 <= x0 || a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(127,216,245,.9)'; ctx.shadowBlur = 10;
+    ctx.fillStyle = '#f0fcff'; ctx.fillRect(x0, y - 1.25, x1 - x0, 2.5); ctx.restore();
+  }
+  function drawName(s, level, glow, sweep) {
+    const h = Math.max(1, NH * s), y = NY - h / 2;
+    ctx.save(); ctx.globalAlpha = level;
+    ctx.shadowColor = `rgba(127,216,245,${0.8 * glow})`; ctx.shadowBlur = 14 * glow;
+    ctx.drawImage(nameC, NL, y, NW, h); ctx.restore();
+    if (sweep > 0 && sweep < 1) {
+      sweepC.width = NW; sweepC.height = NH;
+      sw.drawImage(nameC, 0, 0); sw.globalCompositeOperation = 'source-atop';
+      const bx = lerp(-50, NW + 50, sweep), g = sw.createLinearGradient(bx - 26, NH, bx + 14, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      sw.fillStyle = g; sw.fillRect(0, 0, NW, NH); sw.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.globalAlpha = level; ctx.drawImage(sweepC, NL, y, NW, h); ctx.restore();
+    }
+  }
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2); ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function eye(e, h, glow, rim) {
+    const cy = e.y + e.h / 2, y = cy - h / 2;
+    if (rim > 0) { ctx.save(); ctx.globalAlpha = rim; ctx.fillStyle = '#7a7a7a'; rr(e.x - 1, y - 1, e.w + 2, h + 2, e.r + 1); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.shadowColor = `rgba(127,216,245,${0.9 * glow})`; ctx.shadowBlur = 16 * glow;
+    ctx.fillStyle = glow > 0.02 ? '#f2fbff' : '#ffffff'; rr(e.x, y, e.w, h, e.r); ctx.fill(); ctx.restore();
+  }
+  function dots(t, ready, alpha) {
+    if (alpha <= 0) return;
+    const at = [0.05, 0.6, Math.max(0.9, ready * 0.45), ready];
+    for (let k = 0; k < 4; k++) {
+      const x = CX + (k - 1.5) * 12, lit = prog(t, Math.max(at[k], k * 0.35), 0.2);
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(127,216,245,.16)'; ctx.beginPath(); ctx.arc(x, DOTY, 1.6, 0, 7); ctx.fill();
+      if (lit > 0) { ctx.globalAlpha = alpha * lit; ctx.shadowColor = 'rgba(127,216,245,.9)'; ctx.shadowBlur = 6;
+        ctx.fillStyle = '#bfefff'; ctx.beginPath(); ctx.arc(x, DOTY, 1.6, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+
+  const releaseAt = ready => Math.max(ready, NAME_READY);
+  const totalOf = ready => releaseAt(ready) + FINALE + TAIL;
+
+  function phaseOf(t, R) {
+    if (t < 0.5) return 0;
+    if (t < NAME_READY) return 1;
+    if (t < R) return 2;
+    return 3;
+  }
+
+  function draw(t, ready) {
+    const R = releaseAt(ready);
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    let dotsAlpha = 1;
+    if (t < 0.5) {
+      const half = NW / 2 * outCubic(t / 0.5);
+      glowLine(CX - Math.max(1, half), CX + Math.max(1, half), NY, Math.min(1, t * 5));
+    } else if (t < R) {
+      const s = Math.max(0.02, outBack(prog(t, 0.5, 0.6)));
+      const level = t >= NAME_READY ? breath(t - NAME_READY) : 1;
+      drawName(s, level, lerp(1, 0.35, prog(t, 0.6, 0.8)), prog(t, 1.2, 0.6));
+      glowLine(NL, NL + NW, NY, 1 - prog(t, 0.5, 0.3));
+    } else {
+      const ft = t - R, le = EYES[0], re = EYES[1], ey = le.y + le.h / 2;
+      dotsAlpha = 1 - prog(ft, 0.1, 0.4);
+      if (ft < 0.42) {
+        const sq = inBack(ft / 0.42), start = R > NAME_READY ? breath(R - NAME_READY) : 1;
+        drawName(Math.max(0.02, 1 - sq), lerp(start, 1, clamp01(ft / 0.2)), lerp(0.35, 1, ft / 0.42), -1);
+        if (sq > 0.5) glowLine(NL, NL + NW, NY, (sq - 0.5) * 2);
+      } else if (ft < 0.85) {
+        const u = inOutCubic(prog(ft, 0.42, 0.43));
+        glowLine(lerp(NL, le.x, u), lerp(CX - 2, le.x + le.w, u), lerp(NY, ey, u), 1);
+        glowLine(lerp(CX + 2, re.x, u), lerp(NL + NW, re.x + re.w, u), lerp(NY, ey, u), 1);
+      } else {
+        let h = lerp(2.5, le.h, outBack(prog(ft, 0.85, 0.4)));
+        const glow = 1 - prog(ft, 1.25, 0.25), rim = prog(ft, 1.25, 0.25);
+        let blink = 0;
+        if (ft >= 1.5 && ft < 1.72) blink = Math.sin(Math.PI * prog(ft, 1.5, 0.22));
+        const idle = ft - FINALE;
+        if (idle > 0) { const k = (idle % 3.2) / 0.2; if (k < 1) blink = Math.sin(Math.PI * k); }
+        h = Math.max(2.5, h * (1 - 0.92 * blink));
+        eye(le, h, glow, rim); eye(re, h, glow, rim);
+      }
+    }
+    dots(t, ready, dotsAlpha);
+    paintLeds(t, R);
+    const p = phaseOf(t, R);
+    $('phase').textContent = t >= R + FINALE ? 'Avatar' : ['Ligar', 'Nome', 'Esperando o servidor', 'Acordar'][p];
+    $('clock').textContent = fmt(t);
+    document.querySelectorAll('.moment').forEach(m => m.classList.toggle('on', +m.dataset.p === p && t < R + FINALE));
+    $('cursor').style.left = `calc(${(100 * Math.min(t, R + FINALE) / (R + FINALE)).toFixed(2)}% - 1px)`;
+  }
+
+  // Ears: two LEDs a side (a above b), mirrored left and right.
+  function ledLevels(t, R) {
+    if (t < 0.5) { const v = 0.12 * prog(t, 0, 0.5); return { a: v, b: v, c: ICE }; }
+    const fillB = lerp(0.12, 1, outCubic(prog(t, 0.5, 0.7))), fillA = lerp(0.12, 1, outCubic(prog(t, 0.8, 0.7)));
+    const br = u => 0.35 + 0.3 * (breath(u) - 0.78) / 0.22;
+    if (t < R) {
+      const w = prog(t, 1.5, 0.6), v = br(Math.max(0, t - NAME_READY));
+      return { a: lerp(fillA, v, w), b: lerp(fillB, v, w), c: ICE };
+    }
+    const ft = t - R, frozen = lerp(1, br(Math.max(0, R - NAME_READY)), prog(R, 1.5, 0.6));
+    if (ft < 0.85) { const v = lerp(frozen, 0.2, prog(ft, 0.3, 0.5)); return { a: v, b: v, c: ICE }; }
+    const k = prog(ft, 0.85, 0.75), c = ICE.map((x, i) => lerp(x, MOOD[i], k));
+    const idle = Math.max(0, ft - FINALE);
+    const v = 0.5 + 0.5 * Math.exp(-(ft - 0.85) * 5);
+    return { a: v + 0.05 * Math.sin(idle * 2.4), b: v + 0.05 * Math.sin(idle * 2.4 + 1.2), c };
+  }
+  function paintLed(el, v, c) {
+    v = clamp01(v);
+    const col = OFF.map((o, i) => Math.round(lerp(o, c[i], Math.min(1, 0.25 + v)))).join(',');
+    el.style.background = `rgb(${col})`;
+    el.style.opacity = (0.35 + 0.65 * v).toFixed(3);
+    el.style.boxShadow = v > 0.02 ? `0 0 ${(3 + 16 * v).toFixed(1)}px ${(1 + 5 * v).toFixed(1)}px rgba(${c.join(',')},${(0.75 * v).toFixed(3)})` : 'none';
+  }
+  function paintLeds(t, R) {
+    const l = ledLevels(t, R);
+    paintLed(leds.la, l.a, l.c); paintLed(leds.ra, l.a, l.c);
+    paintLed(leds.lb, l.b, l.c); paintLed(leds.rb, l.b, l.c);
+  }
+
+  // Sounds, synthesised the way gen_sons.py would make them.
+  let ac = null;
+  function voice(when, freq, dur, gain, type, modRatio, modIndex, glideTo) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, when);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, when + dur * 0.4);
+    if (modRatio) {
+      const m = ac.createOscillator(), mg = ac.createGain();
+      m.frequency.value = freq * modRatio; mg.gain.setValueAtTime(freq * modIndex, when);
+      mg.gain.exponentialRampToValueAtTime(1, when + dur);
+      m.connect(mg).connect(o.frequency); m.start(when); m.stop(when + dur + 0.05);
+    }
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g).connect(ac.destination); o.start(when); o.stop(when + dur + 0.05);
+  }
+  function hum(when) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(ac.destination);
+    [[98, 1], [196, 0.35], [147, 0.25]].forEach(([f, k]) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(0.13 * k, when + 0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 0.95);
+      o.connect(g).connect(lp); o.start(when); o.stop(when + 1);
+    });
+  }
+  function schedule(t0, ready) {
+    const R = releaseAt(ready);
+    hum(t0);
+    [523.25, 783.99, 1046.5].forEach((f, i) => voice(t0 + 1.12 + i * 0.07, f, 1.8, 0.07, 'sine', 3.5, 1.2));
+    voice(t0 + R + 0.85, 783.99, 0.22, 0.11, 'triangle', 0, 0, 830);
+    voice(t0 + R + 0.97, 1046.5, 0.38, 0.11, 'triangle', 0, 0, 1100);
+  }
+
+  // Playback.
+  let playing = false, startMs = 0, readySnap = 3.5;
+  const readyEl = $('ready'), scrub = $('scrub');
+  function syncScrubMax() {
+    const ready = +readyEl.value; scrub.max = totalOf(ready).toFixed(2);
+    $('readyOut').textContent = fmt(+readyEl.value).replace(',00', '').replace(/,(\d)0 s/, ',$1 s');
+    const R = releaseAt(ready), sum = R + FINALE, bars = $('bar').querySelectorAll('div');
+    [0.5, NAME_READY - 0.5, R - NAME_READY, FINALE].forEach((d, i) => { bars[i].style.flex = `${Math.max(d, 0.0001)} 0 0`; bars[i].hidden = d <= 0.001; });
+    void sum;
+  }
+  function frame() {
+    if (!playing) return;
+    const t = (performance.now() - startMs) / 1000, end = totalOf(readySnap);
+    draw(Math.min(t, end), readySnap);
+    scrub.value = Math.min(t, end).toFixed(2); $('scrubOut').textContent = fmt(Math.min(t, end));
+    if (t >= end) { playing = false; $('play').textContent = '▶ Tocar de novo'; return; }
+    requestAnimationFrame(frame);
+  }
+  $('play').addEventListener('click', () => {
+    readySnap = +readyEl.value;
+    const lead = 0.06;
+    if ($('sound').checked) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === 'suspended') ac.resume();
+        schedule(ac.currentTime + lead, readySnap);
+      } catch (e) { /* sound is optional */ }
+    }
+    startMs = performance.now() + lead * 1000; playing = true; $('play').textContent = '▶ Tocando…';
+    requestAnimationFrame(frame);
+  });
+  scrub.addEventListener('input', () => {
+    playing = false; $('play').textContent = '▶ Tocar';
+    const t = +scrub.value; $('scrubOut').textContent = fmt(t); draw(t, +readyEl.value);
+  });
+  readyEl.addEventListener('input', () => { syncScrubMax(); if (!playing) draw(+scrub.value, +readyEl.value); });
+
+  async function boot() {
+    try { await Promise.race([document.fonts.load('700 40px "Unbounded"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    buildName(); syncScrubMax(); draw(+scrub.value, +readyEl.value);
+  }
+  boot();
+})();
+</script>

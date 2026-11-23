@@ -217,7 +217,36 @@ static void test_dark_edge_has_hysteresis(void) {
     NB_CHECK(steady_red(&a, 0.25f, &now, 500, &longest_dark) == 0.0f);
 }
 
+// The boot screen drives the levels itself: no power-up fill on top, the
+// sides still mirror, and the mood crossfades in when it lets go.
+static void test_levels_from_outside_then_crossfade(void) {
+    nb_led_anim_t a;
+    uint32_t now = 0;
+    nb_led_anim_init(&a, now, true);
+    nb_rgb_t out[NB_LED_ANIM_LEDS];
+    nb_led_anim_render_levels(&a, kWhite, 0.4f, 0.8f, 1.0f, now, out);
+    NB_CHECK(!a.intro);
+    NB_CHECK(abs(out[0].r - 102) <= 1 && abs(out[1].r - 204) <= 1);
+    NB_CHECK_EQ_INT(out[0].g, out[2].g);
+    NB_CHECK_EQ_INT(out[1].b, out[3].b);
+    now += FRAME_MS;
+    nb_led_anim_render_levels(&a, kRed, 0.4f, 0.4f, 1.0f, now, out);
+    NB_CHECK_EQ_INT(0, out[1].g);  // no fade inside: it follows at once
+
+    now += FRAME_MS;
+    nb_led_anim_render(&a, NB_LED_MODE_MOOD, kWhite, 0.0f, 1.0f, now, out);
+    NB_CHECK(abs(out[0].r - 102) <= 2 && out[0].g <= 2);  // still the last level
+    now += NB_LED_ANIM_FADE_MS + FRAME_MS;
+    nb_led_anim_render(&a, NB_LED_MODE_MOOD, kWhite, 0.0f, 1.0f, now, out);
+    NB_CHECK(out[0].g > 200);  // the mood took over
+
+    // An out-of-range mode passed to the normal renderer is the mood.
+    nb_led_anim_render(&a, NB_LED_MODE_LEVELS, kWhite, 0.0f, 1.0f, now + FRAME_MS, out);
+    NB_CHECK_EQ_INT(NB_LED_MODE_MOOD, a.mode);
+}
+
 int main(void) {
+    test_levels_from_outside_then_crossfade();
     test_dither_keeps_the_average();
     test_master_zero_is_black();
     test_sides_mirror();

@@ -37,6 +37,7 @@ typedef enum {
     NB_LED_MODE_THINK,     // a soft light gliding a -> b -> a on both sides
     NB_LED_MODE_SPEAK,     // follows the robot's voice; b trails a like an echo
     NB_LED_MODE_SPIN,      // dizzy: hues turning around the head
+    NB_LED_MODE_LEVELS,    // set from outside (nb_led_anim_render_levels): the boot screen
     NB_LED_MODE_COUNT
 } nb_led_mode_t;
 
@@ -66,6 +67,13 @@ void nb_led_anim_init(nb_led_anim_t *anim, uint32_t now_ms, bool intro);
 // brightness; 0 is black. out: NB_LED_ANIM_LEDS pixels in logical order.
 void nb_led_anim_render(nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t color, float voice,
                         float master, uint32_t now_ms, nb_rgb_t *out);
+
+// Renders one frame whose levels someone else animates (the boot screen's
+// ears): `color` at `level_a` on both upper LEDs and `level_b` on both lower
+// ones, 0..1, linear. No crossfade into it and no power-up fill, since the
+// levels already start dark; the next nb_led_anim_render crossfades out of it.
+void nb_led_anim_render_levels(nb_led_anim_t *anim, nb_rgbf_t color, float level_a, float level_b,
+                               float master, uint32_t now_ms, nb_rgb_t *out);
 
 #ifdef __cplusplus
 }

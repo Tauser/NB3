@@ -5,12 +5,35 @@
 
 static const float kPi = 3.14159265358979f;
 
-// The dots fade out while the eyes open, over this part of the finale.
-static const float kDotFadeFrom = 0.9f;
-static const float kDotFadeFor = 0.5f;
+// The dots fade out as the name folds, over this part of the finale.
+static const float kDotFadeFrom = 0.1f;
+static const float kDotFadeFor = 0.4f;
+
+// The ears in the intro: dim while the line grows, then filling from the
+// bottom LED up as the name opens, then settling into the breath.
+static const float kEarDim = 0.12f;
+static const float kEarFillB = 0.5f, kEarFillA = 0.8f, kEarFillFor = 0.7f;
+static const float kEarSettleFrom = 1.5f, kEarSettleFor = 0.6f;
+// In the finale: they dim while the name folds (an in-breath), pulse as the
+// eyes open and decay into the mood's colour.
+static const float kEarLow = 0.2f, kEarLowFrom = 0.3f, kEarLowFor = 0.5f;
+static const float kEarPulseAt = 0.85f, kEarPulseDecay = 5.0f, kEarMoodFor = 0.75f;
 
 static float clamp01(float x) {
     return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
+
+static float lerpf(float a, float b, float u) {
+    return a + (b - a) * u;
+}
+
+static float prog(float t, float from, float length) {
+    return clamp01((t - from) / length);
+}
+
+static float out_cubic(float x) {
+    const float f = 1.0f - x;
+    return 1.0f - f * f * f;
 }
 
 static float seconds(uint32_t ms) {
@@ -27,7 +50,7 @@ void nb_boot_seq_init(nb_boot_seq_t *seq, uint32_t now_ms, bool skip) {
     seq->start_ms = now_ms;
     seq->last_level = 1.0f;
     seq->level_at_fold = 1.0f;
-    enter(seq, skip ? NB_BOOT_PHASE_DONE : NB_BOOT_PHASE_BUILD, now_ms);
+    enter(seq, skip ? NB_BOOT_PHASE_DONE : NB_BOOT_PHASE_INTRO, now_ms);
 }
 
 void nb_boot_seq_stage(nb_boot_seq_t *seq, nb_boot_stage_t stage, uint32_t now_ms) {
@@ -57,6 +80,18 @@ static float breath(uint32_t waited_ms) {
     return 1.0f - NB_BOOT_BREATH_DEPTH * 0.5f * (1.0f - cosf(2.0f * kPi * phase));
 }
 
+// The ears breathe with the name, between 0.35 and 0.65.
+static float ear_breath(float level) {
+    return 0.35f + 0.3f * (level - (1.0f - NB_BOOT_BREATH_DEPTH)) / NB_BOOT_BREATH_DEPTH;
+}
+
+static void tell(nb_boot_seq_t *seq, nb_boot_frame_t *out, uint32_t sound, bool due) {
+    if (due && !(seq->sounds_told & sound)) {
+        seq->sounds_told |= sound;
+        out->sounds |= sound;
+    }
+}
+
 void nb_boot_seq_update(nb_boot_seq_t *seq, uint32_t now_ms, nb_boot_frame_t *out) {
     memset(out, 0, sizeof(*out));
     const uint32_t since_start = now_ms - seq->start_ms;
@@ -64,13 +99,14 @@ void nb_boot_seq_update(nb_boot_seq_t *seq, uint32_t now_ms, nb_boot_frame_t *ou
         seq->released = true;
     }
 
-    if (seq->phase == NB_BOOT_PHASE_BUILD && now_ms - seq->phase_ms >= NB_BOOT_BUILD_MS) {
-        enter(seq, NB_BOOT_PHASE_NAME, seq->phase_ms + NB_BOOT_BUILD_MS);
+    if (seq->phase == NB_BOOT_PHASE_INTRO && now_ms - seq->phase_ms >= NB_BOOT_INTRO_MS) {
+        enter(seq, NB_BOOT_PHASE_NAME, seq->phase_ms + NB_BOOT_INTRO_MS);
     }
-    if (seq->phase == NB_BOOT_PHASE_NAME && seq->released &&
-        now_ms - seq->phase_ms >= NB_BOOT_NAME_MIN_MS) {
-        // The fold starts from the brightness the name has now.
+    if (seq->phase == NB_BOOT_PHASE_NAME && seq->released) {
+        // The fold starts from what the name and the ears show now.
         seq->level_at_fold = seq->last_level;
+        seq->ears_at_fold[0] = seq->last_ears[0];
+        seq->ears_at_fold[1] = seq->last_ears[1];
         enter(seq, NB_BOOT_PHASE_FINALE, now_ms);
     }
     if (seq->phase == NB_BOOT_PHASE_FINALE && now_ms - seq->phase_ms >= NB_BOOT_FINALE_MS) {
@@ -78,36 +114,57 @@ void nb_boot_seq_update(nb_boot_seq_t *seq, uint32_t now_ms, nb_boot_frame_t *ou
     }
 
     out->phase = seq->phase;
+    if (seq->phase == NB_BOOT_PHASE_DONE) {
+        return;
+    }
     const uint32_t in_phase = now_ms - seq->phase_ms;
+    const float t = seconds(since_start);
     out->level = 1.0f;
-    switch (seq->phase) {
-        case NB_BOOT_PHASE_BUILD:
-            out->build_s = seconds(in_phase);
-            break;
-        case NB_BOOT_PHASE_NAME:
-            out->name_s = seconds(in_phase);
-            if (in_phase > NB_BOOT_NAME_MIN_MS) {
-                out->level = breath(in_phase - NB_BOOT_NAME_MIN_MS);
+    if (seq->phase == NB_BOOT_PHASE_FINALE) {
+        const float ft = seconds(in_phase);
+        out->finale_s = ft;
+        out->level = seq->level_at_fold;
+        float ears[2];
+        for (int k = 0; k < 2; ++k) {
+            ears[k] = lerpf(seq->ears_at_fold[k], kEarLow, prog(ft, kEarLowFrom, kEarLowFor));
+            if (ft >= kEarPulseAt) {
+                ears[k] = 0.5f + 0.5f * expf(-(ft - kEarPulseAt) * kEarPulseDecay);
             }
-            seq->last_level = out->level;
-            break;
-        case NB_BOOT_PHASE_FINALE:
-            out->finale_s = seconds(in_phase);
-            out->level = seq->level_at_fold;
-            break;
-        case NB_BOOT_PHASE_DONE:
-            return;
+        }
+        out->ear_a = ears[0];
+        out->ear_b = ears[1];
+        out->ear_mood = prog(ft, kEarPulseAt, kEarMoodFor);
+    } else {
+        float waiting = 1.0f;  // the name's level and the ears' breath
+        if (seq->phase == NB_BOOT_PHASE_INTRO) {
+            out->intro_s = seconds(in_phase);
+        } else {
+            out->name_s = seconds(in_phase);
+            waiting = breath(in_phase);
+            out->level = waiting;
+        }
+        seq->last_level = out->level;
+        if (t < kEarFillB) {
+            out->ear_a = out->ear_b = kEarDim * t / kEarFillB;
+        } else {
+            const float fill_a = lerpf(kEarDim, 1.0f, out_cubic(prog(t, kEarFillA, kEarFillFor)));
+            const float fill_b = lerpf(kEarDim, 1.0f, out_cubic(prog(t, kEarFillB, kEarFillFor)));
+            const float settle = prog(t, kEarSettleFrom, kEarSettleFor);
+            out->ear_a = lerpf(fill_a, ear_breath(waiting), settle);
+            out->ear_b = lerpf(fill_b, ear_breath(waiting), settle);
+        }
+        seq->last_ears[0] = out->ear_a;
+        seq->last_ears[1] = out->ear_b;
     }
 
-    if (!seq->chord_told && since_start >= NB_BOOT_CHORD_MS) {
-        seq->chord_told = true;
-        out->chord = true;
-    }
+    tell(seq, out, NB_BOOT_SOUND_HUM, true);
+    tell(seq, out, NB_BOOT_SOUND_CHORD, since_start >= NB_BOOT_CHORD_MS);
+    tell(seq, out, NB_BOOT_SOUND_HELLO,
+         seq->phase == NB_BOOT_PHASE_FINALE && in_phase >= NB_BOOT_HELLO_MS);
 
     out->dots_alpha =
-        seq->phase == NB_BOOT_PHASE_FINALE
-            ? 1.0f - clamp01((out->finale_s - kDotFadeFrom) / kDotFadeFor)
-            : 1.0f;
+        seq->phase == NB_BOOT_PHASE_FINALE ? 1.0f - prog(out->finale_s, kDotFadeFrom, kDotFadeFor)
+                                           : 1.0f;
     for (int k = 0; k < NB_BOOT_STAGES; ++k) {
         if (!seq->stage_seen[k]) {
             continue;

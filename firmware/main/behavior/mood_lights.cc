@@ -17,6 +17,9 @@ constexpr uint64_t kFramePeriodUs = 4000;
 
 constexpr const char* kNamespace = "nb3_led";
 
+// The boot screen's name colour (core/nb_boot_render), for the ears beside it.
+constexpr nb_rgbf_t kBootIce = {127.0f, 216.0f, 245.0f};
+
 void Save(const nb_led_settings_t& s) {
     Settings store(kNamespace, true);
     store.SetBool("on", s.on);
@@ -56,8 +59,9 @@ nb_conv_state_t ConversationOf(DeviceState state) {
 }  // namespace
 
 MoodLights::MoodLights(gpio_num_t gpio, uint32_t count, uint8_t max_brightness,
-                       ExpressionArbiter& arbiter, const AudioLevels& levels)
-    : arbiter_(arbiter), levels_(levels), count_(count) {
+                       ExpressionArbiter& arbiter, const AudioLevels& levels,
+                       const BootEars* boot_ears)
+    : arbiter_(arbiter), levels_(levels), boot_ears_(boot_ears), count_(count) {
     settings_ = Load(max_brightness);
     nb_mood_init(&mood_, settings_.brightness, NowMs());
     nb_conv_led_init(&conversation_, NB_CONV_HOLD_MS);
@@ -167,7 +171,17 @@ void MoodLights::Run() {
                                 static_cast<float>(color.b)};
 
         nb_rgb_t frame[NB_LED_ANIM_LEDS];
-        nb_led_anim_render(&anim_, mode, base, voice, master, now, frame);
+        const BootEars::Levels ears =
+            boot_ears_ != nullptr ? boot_ears_->Get() : BootEars::Levels{};
+        if (ears.active) {
+            const float k = ears.mood;
+            const nb_rgbf_t tint = {kBootIce.r + (base.r - kBootIce.r) * k,
+                                    kBootIce.g + (base.g - kBootIce.g) * k,
+                                    kBootIce.b + (base.b - kBootIce.b) * k};
+            nb_led_anim_render_levels(&anim_, tint, ears.a, ears.b, master, now, frame);
+        } else {
+            nb_led_anim_render(&anim_, mode, base, voice, master, now, frame);
+        }
         for (uint32_t i = 0; i < NB_LED_ANIM_LEDS; i++) {
             if (kChain[i] < count_) {
                 led_strip_set_pixel(strip_, kChain[i], frame[i].r, frame[i].g, frame[i].b);

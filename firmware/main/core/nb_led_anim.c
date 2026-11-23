@@ -141,9 +141,36 @@ static uint8_t quantize(float v, float *err, bool *lit) {
     return q;
 }
 
+static void output(nb_led_anim_t *anim, const nb_rgbf_t frame[NB_LED_ANIM_LEDS], float master,
+                   nb_rgb_t *out) {
+    memcpy(anim->last, frame, sizeof(anim->last));
+    master = clamp01(master);
+    for (int i = 0; i < NB_LED_ANIM_LEDS; i++) {
+        out[i].r = quantize(frame[i].r * master, &anim->err[i][0], &anim->lit[i][0]);
+        out[i].g = quantize(frame[i].g * master, &anim->err[i][1], &anim->lit[i][1]);
+        out[i].b = quantize(frame[i].b * master, &anim->err[i][2], &anim->lit[i][2]);
+    }
+}
+
+void nb_led_anim_render_levels(nb_led_anim_t *anim, nb_rgbf_t color, float level_a, float level_b,
+                               float master, uint32_t now_ms, nb_rgb_t *out) {
+    anim->last_ms = now_ms;
+    anim->intro = false;
+    if (anim->mode != NB_LED_MODE_LEVELS) {
+        anim->mode = NB_LED_MODE_LEVELS;
+        anim->mode_since_ms = now_ms;
+    }
+    nb_rgbf_t frame[NB_LED_ANIM_LEDS];
+    frame[0] = scaled(color, clamp01(level_a));
+    frame[1] = scaled(color, clamp01(level_b));
+    frame[2] = frame[0];
+    frame[3] = frame[1];
+    output(anim, frame, master, out);
+}
+
 void nb_led_anim_render(nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t color, float voice,
                         float master, uint32_t now_ms, nb_rgb_t *out) {
-    if ((int)mode < 0 || mode >= NB_LED_MODE_COUNT) {
+    if ((int)mode < 0 || mode >= NB_LED_MODE_LEVELS) {
         mode = NB_LED_MODE_MOOD;
     }
     const float dt = (float)(now_ms - anim->last_ms);
@@ -185,12 +212,5 @@ void nb_led_anim_render(nb_led_anim_t *anim, nb_led_mode_t mode, nb_rgbf_t color
         }
     }
 
-    memcpy(anim->last, frame, sizeof(anim->last));
-
-    master = clamp01(master);
-    for (int i = 0; i < NB_LED_ANIM_LEDS; i++) {
-        out[i].r = quantize(frame[i].r * master, &anim->err[i][0], &anim->lit[i][0]);
-        out[i].g = quantize(frame[i].g * master, &anim->err[i][1], &anim->lit[i][1]);
-        out[i].b = quantize(frame[i].b * master, &anim->err[i][2], &anim->lit[i][2]);
-    }
+    output(anim, frame, master, out);
 }

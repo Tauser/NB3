@@ -38,7 +38,6 @@ constexpr uint32_t kFramePeriodMs = 33;
 // status dots near the bottom edge, clear of the rounded corners.
 constexpr float kBootNameAboveEyes = 8.0f;
 constexpr int kBootDotsFromBottom = 18;
-constexpr uint32_t kBootSeed = 11;  // fixed: the same grains every boot
 constexpr uint32_t kFullRefreshMs = 10 * 1000;
 constexpr float kPi = 3.14159265358979323846f;
 
@@ -789,6 +788,8 @@ void FaceDisplay::SetupUI() {
     lv_obj_set_style_text_align(banner_label_, LV_TEXT_ALIGN_CENTER, 0);
 
     // The backlight waits for the first frame on the panel.
+    lv_display_add_event_cb(lv_obj_get_display(screen), OnRefreshStart, LV_EVENT_REFR_START,
+                            this);
     lv_display_add_event_cb(lv_obj_get_display(screen), OnRefreshReady, LV_EVENT_REFR_READY,
                             this);
     boot_active_ = boot_show_ && StartBoot();
@@ -818,7 +819,7 @@ bool FaceDisplay::StartBoot() {
     layout.dots_y = height - kBootDotsFromBottom;
 
     if (boot_scene_ == nullptr || boot_pixels_ == nullptr ||
-        !nb_boot_scene_init(boot_scene_, &layout, &kBootGlyph, kBootSeed)) {
+        !nb_boot_scene_init(boot_scene_, &layout, &kBootGlyph)) {
         ESP_LOGW(TAG, "Boot screen skipped: no memory or the name does not fit");
         heap_caps_free(boot_scene_);
         heap_caps_free(boot_pixels_);
@@ -834,9 +835,9 @@ bool FaceDisplay::StartBoot() {
     boot_image_.header.stride = width * sizeof(uint16_t);
     boot_image_.data_size = sizeof(uint16_t) * width * height;
     boot_image_.data = reinterpret_cast<const uint8_t*>(boot_pixels_);
-    boot_drawn_ = {0, 0, -1, -1};
+    nb_boot_clear_all(boot_boxes_, width, height);
     nb_boot_seq_init(&boot_seq_, NowMs(), false);
-    ESP_LOGI(TAG, "Boot screen: %d grains", boot_scene_->part_count);
+    boot_last_ms_ = boot_seq_.start_ms;
     return true;
 }
 
@@ -881,63 +882,105 @@ void FaceDisplay::BootTick(uint32_t now) {
 
     nb_boot_frame_t frame;
     nb_boot_seq_update(&boot_seq_, now, &frame);
-    if (frame.chord && boot_chord_) {
-        boot_chord_();
+    if (frame.sounds != 0 && boot_sounds_) {
+        boot_sounds_(frame.sounds);
     }
     if (nb_boot_seq_done(&boot_seq_)) {
         EndBoot(now);
         return;
     }
 
+    if (boot_ears_ != nullptr) {
+        boot_ears_->Set(frame.ear_a, frame.ear_b, frame.ear_mood);
+    }
+
+    BootStats& stats = boot_stats_[frame.phase];
+    stats.wall_ms += now - boot_last_ms_;
+    boot_last_ms_ = now;
+    nb_boot_box_t before[NB_BOOT_REGIONS];
+    for (int k = 0; k < NB_BOOT_REGIONS; ++k) {
+        before[k] = boot_boxes_[k];
+    }
     const int64_t started = esp_timer_get_time();
-    nb_boot_box_t drawn;
-    nb_boot_render(boot_scene_, &frame, boot_pixels_, &drawn);
-    boot_render_us_ += static_cast<uint32_t>(esp_timer_get_time() - started);
+    nb_boot_render(boot_scene_, &frame, boot_pixels_, boot_boxes_);
+    stats.render_us += static_cast<uint32_t>(esp_timer_get_time() - started);
     // The pixels changed under the same pointer.
     lv_image_cache_drop(&boot_image_);
 
-    // Repaint what this frame draws and what the last one did.
-    nb_boot_box_t dirty = drawn;
-    if (boot_drawn_.x1 >= boot_drawn_.x0) {
-        if (dirty.x1 < dirty.x0) {
-            dirty = boot_drawn_;
-        } else {
-            dirty.x0 = std::min(dirty.x0, boot_drawn_.x0);
-            dirty.y0 = std::min(dirty.y0, boot_drawn_.y0);
-            dirty.x1 = std::max(dirty.x1, boot_drawn_.x1);
-            dirty.y1 = std::max(dirty.y1, boot_drawn_.y1);
-        }
-    }
+    // Repaint, per region, what this frame drew and what the last one did.
     if (!first_frame_queued_) {
         lv_obj_invalidate(face_);
-    } else if (dirty.x1 >= dirty.x0) {
-        const lv_area_t area = {dirty.x0, dirty.y0, dirty.x1, dirty.y1};
-        lv_obj_invalidate_area(face_, &area);
+        stats.repaint_px += boot_image_.header.w * boot_image_.header.h;
+    } else {
+        for (int k = 0; k < NB_BOOT_REGIONS; ++k) {
+            nb_boot_box_t dirty = boot_boxes_[k];
+            const nb_boot_box_t& old = before[k];
+            if (old.x1 >= old.x0) {
+                if (dirty.x1 < dirty.x0) {
+                    dirty = old;
+                } else {
+                    dirty.x0 = std::min(dirty.x0, old.x0);
+                    dirty.y0 = std::min(dirty.y0, old.y0);
+                    dirty.x1 = std::max(dirty.x1, old.x1);
+                    dirty.y1 = std::max(dirty.y1, old.y1);
+                }
+            }
+            if (dirty.x1 >= dirty.x0) {
+                const lv_area_t area = {dirty.x0, dirty.y0, dirty.x1, dirty.y1};
+                lv_obj_invalidate_area(face_, &area);
+                stats.repaint_px += (dirty.x1 - dirty.x0 + 1) * (dirty.y1 - dirty.y0 + 1);
+            }
+        }
     }
-    boot_drawn_ = drawn;
-    boot_frames_++;
+    stats.frames++;
     first_frame_queued_ = true;
 }
 
 void FaceDisplay::EndBoot(uint32_t now) {
     boot_active_ = false;
+    if (boot_ears_ != nullptr) {
+        boot_ears_->Finish();
+    }
     lv_image_cache_drop(&boot_image_);
     heap_caps_free(boot_pixels_);
     heap_caps_free(boot_scene_);
     boot_pixels_ = nullptr;
     boot_scene_ = nullptr;
-    const uint32_t took = now - boot_seq_.start_ms;
-    ESP_LOGI(TAG, "Boot screen done: %lu ms, %lu frames (%.1f fps), %lu us to render each",
-             static_cast<unsigned long>(took), static_cast<unsigned long>(boot_frames_),
-             took > 0 ? boot_frames_ * 1000.0f / took : 0.0f,
-             static_cast<unsigned long>(boot_frames_ > 0 ? boot_render_us_ / boot_frames_ : 0));
+    ESP_LOGI(TAG, "Boot screen done: %lu ms",
+             static_cast<unsigned long>(now - boot_seq_.start_ms));
+    static const char* const kPhaseNames[NB_BOOT_PHASE_DONE] = {"intro", "name", "finale"};
+    for (int k = 0; k < NB_BOOT_PHASE_DONE; ++k) {
+        const BootStats& s = boot_stats_[k];
+        if (s.frames == 0) {
+            continue;
+        }
+        ESP_LOGI(TAG,
+                 "  %-6s %4lu frames in %5lu ms (%.1f fps), %lu us to render, "
+                 "%lu px and %lu us to repaint",
+                 kPhaseNames[k], static_cast<unsigned long>(s.frames),
+                 static_cast<unsigned long>(s.wall_ms),
+                 s.wall_ms > 0 ? s.frames * 1000.0f / s.wall_ms : 0.0f,
+                 static_cast<unsigned long>(s.render_us / s.frames),
+                 static_cast<unsigned long>(s.repaint_px / s.frames),
+                 static_cast<unsigned long>(s.refreshes > 0 ? s.refresh_us / s.refreshes : 0));
+    }
     // The avatar starts from the frame the boot screen ended on.
     have_drawn_ = false;
     last_tick_ms_ = now;
 }
 
+void FaceDisplay::OnRefreshStart(lv_event_t* event) {
+    auto* self = static_cast<FaceDisplay*>(lv_event_get_user_data(event));
+    self->refresh_started_us_ = esp_timer_get_time();
+}
+
 void FaceDisplay::OnRefreshReady(lv_event_t* event) {
     auto* self = static_cast<FaceDisplay*>(lv_event_get_user_data(event));
+    if (self->boot_active_ && self->boot_seq_.phase < NB_BOOT_PHASE_DONE) {
+        BootStats& stats = self->boot_stats_[self->boot_seq_.phase];
+        stats.refreshes++;
+        stats.refresh_us += static_cast<uint32_t>(esp_timer_get_time() - self->refresh_started_us_);
+    }
     if (!self->first_frame_queued_ || self->first_frame_told_) {
         return;
     }

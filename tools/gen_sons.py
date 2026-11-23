@@ -2,12 +2,14 @@
 """Generates the robot's own sounds as OGG Opus files.
 
   gen_sons.py OUT_DIR
-  gen_sons.py --boot OUT_FILE
+  gen_sons.py --boot OUT_DIR
 
 The first form writes lembrete.ogg, sem_internet.ogg, conectado.ogg and
 parada.ogg, the names behavior/sound_bank looks for in noise/sons/ on the card.
-The second writes the boot chord, built into the firmware
-(firmware/main/face/boot_chord.ogg): it plays before the card is read.
+The second writes the boot screen's sounds (D-037), built into the firmware
+(firmware/main/face/boot_*.ogg) because they play before the card is read:
+boot_hum.ogg under the line of light, boot_chord.ogg as the name opens and
+boot_hello.ogg as the eyes open.
 16 kHz mono, 60 ms Opus frames, well under the 64 KB limit. Needs ffmpeg with
 libopus and numpy.
 
@@ -100,14 +102,32 @@ def parada():
     return room(dry, 0.3, 0.3)
 
 
-def inicio():
-    # The boot chord, as the name locks in on the screen (D-037): C5 G5 C6 G6
-    # struck one after the other, 70 ms apart, ringing out together. Open
-    # fifths: bright and settled, no major/minor colour to read into it.
-    notes = [(0.00, 523.25), (0.07, 783.99), (0.14, 1046.5), (0.21, 1567.98)]
-    dry = place([(s, fm(f, 1.8 - s, ratio=3.5, index=1.4, decay=2.2, mod_decay=10.0))
+def boot_hum():
+    # Under the line of light: a soft swell on A3 with its fifth and octave, no
+    # strike, fading as the name opens. As low as this speaker still sounds.
+    length = 1.0
+    t = np.arange(int(RATE * length)) / RATE
+    swell = np.minimum(1.0, t / 0.35) ** 2 * np.exp(-np.maximum(0.0, t - 0.35) * 3.5)
+    tone = sum(w * fm(f, length, ratio=1.0, index=0.6, decay=0.0, mod_decay=1.5, attack=0.3)
+               for f, w in ((220.0, 1.0), (330.0, 0.6), (440.0, 0.45)))
+    return room(tone * swell, 0.5, 0.4)
+
+
+def boot_chord():
+    # As the name opens: C5 G5 C6 struck one after the other, 70 ms apart,
+    # ringing out together. Open fifths: bright and settled, no major/minor
+    # colour to read into it.
+    notes = [(0.00, 523.25), (0.07, 783.99), (0.14, 1046.5)]
+    dry = place([(s, fm(f, 1.6 - s, ratio=3.5, index=1.4, decay=2.2, mod_decay=10.0))
                  for s, f in notes])
     return room(dry, 0.6, 0.5)
+
+
+def boot_hello():
+    # As the eyes open: two light mallet notes rising a fourth (G5 to C6), a hello.
+    dry = place([(0.00, fm(783.99, 0.35, ratio=3.5, index=1.6, decay=7.0, mod_decay=14.0)),
+                 (0.12, fm(1046.5, 0.6, ratio=3.5, index=1.6, decay=5.0, mod_decay=14.0))])
+    return room(dry, 0.4, 0.45)
 
 
 def write(name, samples, out_dir):
@@ -132,9 +152,11 @@ def write(name, samples, out_dir):
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--boot":
-        target = Path(sys.argv[2])
-        target.parent.mkdir(parents=True, exist_ok=True)
-        write(target.stem, inicio(), target.parent)
+        out_dir = Path(sys.argv[2])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for name, make in (("boot_hum", boot_hum), ("boot_chord", boot_chord),
+                           ("boot_hello", boot_hello)):
+            write(name, make(), out_dir)
         return
     if len(sys.argv) != 2:
         sys.exit(__doc__)

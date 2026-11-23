@@ -6,14 +6,23 @@
 // ---------------------------------------------------------------------------
 // Timing inside the phases, in seconds (the mockup's numbers).
 
-static const float kFillFrom = 1.95f;  // the name fades in over the grains
-static const float kFillFor = 0.5f;
-static const float kRippleFrom = 2.0f;
-static const float kRippleFor = 0.7f;
-static const float kFold = 0.42f;      // the name folds into a line
-static const float kMoveEnd = 0.92f;   // the line has split and reached the eyes
-static const float kOpenFor = 0.45f;   // the eyes open
-static const float kSettleFor = 0.23f; // their glow goes out and they turn avatar white
+static const float kLineFor = 0.5f;     // the line grows to the name's width
+static const float kOpenFor = 0.6f;     // then opens into the name
+static const float kLineFadeFor = 0.3f; // while the line itself fades
+static const float kGlowFrom = 0.6f;    // the name's glow eases from strong to resting
+static const float kGlowFor = 0.8f;
+static const float kSweepFrom = 1.2f;   // the highlight crosses the name
+static const float kSweepFor = 0.6f;
+static const float kGlowStrong = 8.0f;  // the glow while the name opens and folds
+static const float kGlowRest = 2.8f;    // the glow while it waits
+
+static const float kFold = 0.42f;       // the name folds into a line
+static const float kMoveEnd = 0.85f;    // the line has split and reached the eyes
+static const float kEyesFor = 0.4f;     // the eyes open
+static const float kSettleFor = 0.25f;  // their glow goes out and they turn avatar white
+static const float kBlinkFrom = 1.5f;   // one blink before the avatar takes over
+static const float kBlinkFor = 0.22f;
+static const float kBlinkDepth = 0.92f;
 
 // ---------------------------------------------------------------------------
 // Colours.
@@ -25,14 +34,11 @@ typedef struct {
 static const rgb_t kNameTop = {233, 248, 253};
 static const rgb_t kNameBottom = {116, 205, 238};
 static const rgb_t kIce = {191, 239, 255};
-static const rgb_t kIce2 = {127, 216, 245};   // glow and ripple
-static const rgb_t kGrainWait = {154, 166, 171};
+static const rgb_t kIce2 = {127, 216, 245};   // glow
 static const rgb_t kWhite = {255, 255, 255};
 static const rgb_t kLine = {240, 252, 255};
 static const rgb_t kEyeGlowing = {242, 251, 255};
 static const rgb_t kEyeRim = {122, 122, 122};  // the avatar's rim: its white at 48%
-// The three copies of a grain. Added together they are white-ish ice.
-static const rgb_t kChannels[3] = {{200, 0, 0}, {0, 230, 0}, {0, 0, 255}};
 
 // ---------------------------------------------------------------------------
 // Small maths.
@@ -73,42 +79,36 @@ static rgb_t mix(rgb_t a, rgb_t b, float u) {
     return out;
 }
 
-// mulberry32: small, fast and the same on every platform.
-static float next_random(uint32_t *state) {
-    uint32_t t = (*state += 0x6D2B79F5u);
-    t = (t ^ (t >> 15)) * (t | 1u);
-    t ^= t + (t ^ (t >> 7)) * (t | 61u);
-    return (float)((t ^ (t >> 14)) >> 8) / 16777216.0f;
-}
-
 // ---------------------------------------------------------------------------
 // The frame: RGB565, every write widens the box of what was drawn.
 
 typedef struct {
     uint16_t *px;
     int w, h;
-    nb_boot_box_t box;
+    nb_boot_box_t *box;  // grows to cover what is drawn
 } canvas_t;
 
-static void unpack(uint16_t p, float *r, float *g, float *b) {
-    const int r5 = (p >> 11) & 31, g6 = (p >> 5) & 63, b5 = p & 31;
-    *r = (float)((r5 << 3) | (r5 >> 2));
-    *g = (float)((g6 << 2) | (g6 >> 4));
-    *b = (float)((b5 << 3) | (b5 >> 2));
+// Pixels are mixed in integers: this runs tens of thousands of times a frame.
+// A channel is 0..255 with 4 fractional bits (0..4080) until it is rounded to
+// RGB565, so faint additions are not lost to rounding twice.
+#define CH_MAX 4080
+static int from5(int v) {
+    return ((v << 3) | (v >> 2)) << 4;
 }
-
-static uint16_t pack(float r, float g, float b) {
-    int ri = (int)(r * (31.0f / 255.0f) + 0.5f);
-    int gi = (int)(g * (63.0f / 255.0f) + 0.5f);
-    int bi = (int)(b * (31.0f / 255.0f) + 0.5f);
-    ri = ri < 0 ? 0 : (ri > 31 ? 31 : ri);
-    gi = gi < 0 ? 0 : (gi > 63 ? 63 : gi);
-    bi = bi < 0 ? 0 : (bi > 31 ? 31 : bi);
-    return (uint16_t)((ri << 11) | (gi << 5) | bi);
+static int from6(int v) {
+    return ((v << 2) | (v >> 4)) << 4;
+}
+static int ch_clamp(int v) {
+    return v > CH_MAX ? CH_MAX : v;
+}
+// round(v / 16 * 31 / 255) and round(v / 16 * 63 / 255), but at exact halves.
+static uint16_t pack(int r, int g, int b) {
+    return (uint16_t)((((r * 249 + 16224) >> 15) << 11) | (((g * 253 + 8080) >> 14) << 5) |
+                      ((b * 249 + 16224) >> 15));
 }
 
 static void touch_box(canvas_t *c, int x, int y) {
-    nb_boot_box_t *b = &c->box;
+    nb_boot_box_t *b = c->box;
     if (b->x1 < b->x0) {
         b->x0 = b->x1 = x;
         b->y0 = b->y1 = y;
@@ -126,9 +126,11 @@ static void px_add(canvas_t *c, int x, int y, rgb_t color, float alpha) {
         return;
     }
     uint16_t *p = &c->px[y * c->w + x];
-    float r, g, b;
-    unpack(*p, &r, &g, &b);
-    *p = pack(r + color.r * alpha, g + color.g * alpha, b + color.b * alpha);
+    const int v = *p;
+    const float k = alpha * 16.0f;
+    *p = pack(ch_clamp(from5(v >> 11) + (int)(color.r * k + 0.5f)),
+              ch_clamp(from6((v >> 5) & 63) + (int)(color.g * k + 0.5f)),
+              ch_clamp(from5(v & 31) + (int)(color.b * k + 0.5f)));
     touch_box(c, x, y);
 }
 
@@ -137,30 +139,22 @@ static void px_over(canvas_t *c, int x, int y, rgb_t color, float alpha) {
     if (x < 0 || y < 0 || x >= c->w || y >= c->h || alpha <= 0.002f) {
         return;
     }
-    if (alpha > 1.0f) {
-        alpha = 1.0f;
-    }
+    const int a = alpha >= 1.0f ? 256 : (int)(alpha * 256.0f + 0.5f);
     uint16_t *p = &c->px[y * c->w + x];
-    float r, g, b;
-    unpack(*p, &r, &g, &b);
-    *p = pack(lerpf(r, color.r, alpha), lerpf(g, color.g, alpha), lerpf(b, color.b, alpha));
+    const int v = *p;
+    const int keep = 256 - a;
+    *p = pack((from5(v >> 11) * keep + (int)(color.r * 16.0f + 0.5f) * a + 128) >> 8,
+              (from6((v >> 5) & 63) * keep + (int)(color.g * 16.0f + 0.5f) * a + 128) >> 8,
+              (from5(v & 31) * keep + (int)(color.b * 16.0f + 0.5f) * a + 128) >> 8);
     touch_box(c, x, y);
 }
 
-// An axis-aligned rectangle at sub-pixel position, added with the share of
-// each pixel it covers.
-static void add_rect(canvas_t *c, float x0, float y0, float w, float h, rgb_t color, float alpha) {
-    if (alpha <= 0.002f) {
-        return;
-    }
-    const float x1 = x0 + w, y1 = y0 + h;
-    for (int y = (int)floorf(y0); y < (int)ceilf(y1); ++y) {
-        const float cy = fminf((float)y + 1.0f, y1) - fmaxf((float)y, y0);
-        for (int x = (int)floorf(x0); x < (int)ceilf(x1); ++x) {
-            const float cx = fminf((float)x + 1.0f, x1) - fmaxf((float)x, x0);
-            px_add(c, x, y, color, alpha * cx * cy);
-        }
-    }
+// fminf and fmaxf are library calls on the ESP32-S3; these inline.
+static float min_f(float a, float b) {
+    return a < b ? a : b;
+}
+static float max_f(float a, float b) {
+    return a > b ? a : b;
 }
 
 // How much of a box `2 * half` wide, centred on 0, a gaussian blur of
@@ -171,41 +165,68 @@ static float blurred_box(float u, float half, float sigma) {
     return 0.5f * (erff((u + half) * k) - erff((u - half) * k));
 }
 
-// Signed distance from a pixel centre to a rounded box (negative inside).
+// Signed distance from a pixel centre to a rounded box (negative inside). The
+// square root is only needed beyond a corner.
 static float round_box_distance(float px, float py, float cx, float cy, float half_w,
                                 float half_h, float radius) {
     const float qx = fabsf(px - cx) - (half_w - radius);
     const float qy = fabsf(py - cy) - (half_h - radius);
-    const float ox = fmaxf(qx, 0.0f), oy = fmaxf(qy, 0.0f);
-    return sqrtf(ox * ox + oy * oy) + fminf(fmaxf(qx, qy), 0.0f) - radius;
+    if (qx <= 0.0f || qy <= 0.0f) {
+        return max_f(qx, qy) - radius;
+    }
+    return sqrtf(qx * qx + qy * qy) - radius;
 }
+
+// Columns of a glow worked out at a time: the blur across a box is the same
+// on every row, so it is computed once per column of a strip.
+#define GLOW_STRIP 64
 
 // A rounded box with a soft glow under it. `rim` paints the avatar's one
 // pixel grey edge around it, for the last frames before the hand-off.
 static void glow_box(canvas_t *c, float cx, float cy, float w, float h, float radius, rgb_t fill,
                      float alpha, float glow_alpha, float sigma, float rim) {
     const float half_w = w * 0.5f, half_h = h * 0.5f;
-    radius = fminf(radius, fminf(half_w, half_h));
-    const float reach = glow_alpha > 0.0f ? 3.0f * sigma : 0.0f;
-    const int x0 = (int)floorf(cx - half_w - reach - 2.0f);
-    const int x1 = (int)ceilf(cx + half_w + reach + 2.0f);
-    const int y0 = (int)floorf(cy - half_h - reach - 2.0f);
-    const int y1 = (int)ceilf(cy + half_h + reach + 2.0f);
-    for (int y = y0; y <= y1; ++y) {
-        const float py = (float)y + 0.5f;
-        const float gy = glow_alpha > 0.0f ? blurred_box(py - cy, half_h, sigma) : 0.0f;
-        for (int x = x0; x <= x1; ++x) {
-            const float px = (float)x + 0.5f;
-            if (glow_alpha > 0.0f) {
-                px_add(c, x, y, kIce2, glow_alpha * gy * blurred_box(px - cx, half_w, sigma));
+    radius = min_f(radius, min_f(half_w, half_h));
+    const bool glow = glow_alpha > 0.0f;
+    const float reach = glow ? 3.0f * sigma : 0.0f;
+    int x0 = (int)floorf(cx - half_w - reach - 2.0f);
+    int x1 = (int)ceilf(cx + half_w + reach + 2.0f);
+    int y0 = (int)floorf(cy - half_h - reach - 2.0f);
+    int y1 = (int)ceilf(cy + half_h + reach + 2.0f);
+    x0 = x0 < 0 ? 0 : x0;
+    y0 = y0 < 0 ? 0 : y0;
+    x1 = x1 >= c->w ? c->w - 1 : x1;
+    y1 = y1 >= c->h ? c->h - 1 : y1;
+    // The box and its rim cover nothing 1.5 px or more past its sides.
+    const float edge_x = half_w + 1.5f, edge_y = half_h + 1.5f;
+    for (int sx = x0; sx <= x1; sx += GLOW_STRIP) {
+        const int ex = sx + GLOW_STRIP - 1 < x1 ? sx + GLOW_STRIP - 1 : x1;
+        float gx[GLOW_STRIP];
+        if (glow) {
+            for (int x = sx; x <= ex; ++x) {
+                gx[x - sx] = blurred_box((float)x + 0.5f - cx, half_w, sigma);
             }
-            if (rim > 0.0f) {
-                const float d = round_box_distance(px, py, cx, cy, half_w + 1.0f, half_h + 1.0f,
-                                                   radius + 1.0f);
-                px_over(c, x, y, kEyeRim, rim * alpha * clamp01(0.5f - d));
+        }
+        for (int y = y0; y <= y1; ++y) {
+            const float py = (float)y + 0.5f;
+            const float gy = glow ? glow_alpha * blurred_box(py - cy, half_h, sigma) : 0.0f;
+            const bool near_row = fabsf(py - cy) < edge_y;
+            for (int x = sx; x <= ex; ++x) {
+                const float px = (float)x + 0.5f;
+                if (glow) {
+                    px_add(c, x, y, kIce2, gy * gx[x - sx]);
+                }
+                if (!near_row || fabsf(px - cx) >= edge_x) {
+                    continue;
+                }
+                if (rim > 0.0f) {
+                    const float d = round_box_distance(px, py, cx, cy, half_w + 1.0f,
+                                                       half_h + 1.0f, radius + 1.0f);
+                    px_over(c, x, y, kEyeRim, rim * alpha * clamp01(0.5f - d));
+                }
+                const float d = round_box_distance(px, py, cx, cy, half_w, half_h, radius);
+                px_over(c, x, y, fill, alpha * clamp01(0.5f - d));
             }
-            const float d = round_box_distance(px, py, cx, cy, half_w, half_h, radius);
-            px_over(c, x, y, fill, alpha * clamp01(0.5f - d));
         }
     }
 }
@@ -232,18 +253,11 @@ static float glyph_alpha(const nb_boot_glyph_t *g, int x, int y) {
     return (float)g->alpha[y * g->width + x] * (1.0f / 255.0f);
 }
 
-// The coverage at a sub-pixel position along a row.
-static float glyph_alpha_x(const nb_boot_glyph_t *g, float x, int y) {
-    const float fx = floorf(x);
-    const float u = x - fx;
-    const int ix = (int)fx;
-    return glyph_alpha(g, ix, y) * (1.0f - u) + glyph_alpha(g, ix + 1, y) * u;
-}
 
 // The name's glow: the blurred name in the shadow colour. `rows` squeezes
 // it vertically about its middle, as the fold does with the name.
 static void draw_glow(const nb_boot_scene_t *s, canvas_t *c, float amount, float rows) {
-    const float strength = 0.75f * fminf(1.4f, amount / 8.0f);
+    const float strength = 0.75f * min_f(1.4f, amount / 8.0f);
     if (strength <= 0.002f) {
         return;
     }
@@ -301,29 +315,12 @@ static void draw_name(const nb_boot_scene_t *s, canvas_t *c, float level, float 
     }
 }
 
-// The name as its three colour channels, red pulled left and blue right by
-// `offset` pixels; at 0 they add up to the name itself.
-static void draw_name_channels(const nb_boot_scene_t *s, canvas_t *c, float offset, float alpha) {
-    const nb_boot_glyph_t *g = s->glyph;
-    const int reach = (int)ceilf(offset) + 1;
-    for (int y = 0; y < g->height; ++y) {
-        const rgb_t base = name_color(g, (float)y);
-        const rgb_t red = {base.r, 0, 0}, green = {0, base.g, 0}, blue = {0, 0, base.b};
-        for (int x = -reach; x < g->width + reach; ++x) {
-            const int sx = s->name_left + x, sy = s->name_top + y;
-            px_add(c, sx, sy, red, alpha * glyph_alpha_x(g, (float)x + offset, y));
-            px_add(c, sx, sy, green, alpha * glyph_alpha(g, x, y));
-            px_add(c, sx, sy, blue, alpha * glyph_alpha_x(g, (float)x - offset, y));
-        }
-    }
-}
-
 // The name squeezed to `rows` of its height about its middle (the fold);
 // every screen row averages the glyph rows it covers, so it does not flicker.
 static void draw_name_squeezed(const nb_boot_scene_t *s, canvas_t *c, float rows, float level) {
     const nb_boot_glyph_t *g = s->glyph;
     const float nh = (float)g->height;
-    const float hh = fmaxf(1.0f, nh * rows);
+    const float hh = max_f(1.0f, nh * rows);
     const float k = hh / nh;
     const float mid = (float)s->name_top + nh * 0.5f;
     const float top = mid - hh * 0.5f;
@@ -345,93 +342,30 @@ static void draw_name_squeezed(const nb_boot_scene_t *s, canvas_t *c, float rows
     }
 }
 
-static void draw_ripple(const nb_boot_scene_t *s, canvas_t *c, float rp) {
-    if (rp <= 0.0f || rp >= 1.0f) {
+// ---------------------------------------------------------------------------
+// The intro: a line of light that opens into the name.
+
+static void draw_intro(const nb_boot_scene_t *s, canvas_t *c, float t) {
+    const float width = (float)s->glyph->width;
+    const float left = (float)s->name_left, right = left + width;
+    const float mid_x = s->layout.screen_w * 0.5f;
+    const float mid_y = (float)s->name_top + s->glyph->height * 0.5f;
+    if (t < kLineFor) {
+        const float half = max_f(1.0f, width * 0.5f * out_cubic(t / kLineFor));
+        glow_line(c, mid_x - half, mid_x + half, mid_y, min_f(1.0f, t * 5.0f));
         return;
     }
-    const float rx = 20.0f + 130.0f * out_cubic(rp), ry = rx * 0.42f;
-    const float cx = s->layout.screen_w * 0.5f;
-    const float cy = (float)s->name_top + s->glyph->height * 0.5f;
-    const float alpha = (1.0f - rp) * 0.45f;
-    const float perimeter = 6.2831853f * sqrtf((rx * rx + ry * ry) * 0.5f);
-    const int steps = (int)(perimeter / 0.8f);
-    for (int i = 0; i < steps; ++i) {
-        const float a = 6.2831853f * (float)i / (float)steps;
-        add_rect(c, cx + rx * cosf(a) - 0.5f, cy + ry * sinf(a) - 0.5f, 1.0f, 1.0f, kIce2,
-                 alpha * 0.8f);
+    const float open = prog(t, kLineFor, kOpenFor);
+    const float glow = lerpf(kGlowStrong, kGlowRest, prog(t, kGlowFrom, kGlowFor));
+    if (open < 1.0f) {
+        // Opening overshoots a little, like the eyes do.
+        const float rows = max_f(0.02f, out_back(open));
+        draw_glow(s, c, glow, rows);
+        draw_name_squeezed(s, c, rows, 1.0f);
+    } else {
+        draw_name(s, c, 1.0f, prog(t, kSweepFrom, kSweepFor), glow);
     }
-}
-
-// ---------------------------------------------------------------------------
-// Grains.
-
-static void grain_at(const nb_boot_part_t *p, float u, float *x, float *y) {
-    const float e = in_out_cubic(u), iu = 1.0f - e;
-    *x = iu * iu * p->sx + 2.0f * iu * e * p->cx + e * e * p->tx;
-    *y = iu * iu * p->sy + 2.0f * iu * e * p->cy + e * e * p->ty;
-}
-
-static void draw_build(const nb_boot_scene_t *s, canvas_t *c, float t) {
-    const float fill = prog(t, kFillFrom, kFillFor);
-
-    // Each grain lights up out of the black only just before it flies, so the
-    // screen never fills up with dots.
-    for (int i = 0; i < s->part_count; ++i) {
-        const nb_boot_part_t *p = &s->parts[i];
-        if (t >= p->start) {
-            continue;
-        }
-        const float a = prog(t, p->start - 0.4f, 0.35f) * (0.45f + 0.2f * sinf(t * 9.0f + p->phase));
-        add_rect(c, p->sx, p->sy, 1.0f, 1.0f, kGrainWait, a);
-    }
-
-    for (int k = -1; k <= 1; ++k) {
-        const rgb_t color = kChannels[k + 1];
-        for (int i = 0; i < s->part_count; ++i) {
-            const nb_boot_part_t *p = &s->parts[i];
-            const float raw = (t - p->start) / p->flight;
-            if (raw <= 0.0f) {
-                continue;
-            }
-            const float u = clamp01(raw);
-            float x, y;
-            grain_at(p, u, &x, &y);
-            if (raw < 1.0f) {
-                const float apart = (float)k * 7.0f * (1.0f - u) * (1.0f - u);
-                float tx, ty;
-                grain_at(p, clamp01(u - 0.06f), &tx, &ty);
-                add_rect(c, tx + apart * 1.3f, ty, 1.0f, 1.0f, color, 0.3f * (1.0f - fill));
-                add_rect(c, x + apart, y, 1.0f, 1.0f, color, 0.95f * (1.0f - fill));
-            } else {
-                if (p->stub) {
-                    x += sinf(t * 55.0f + p->phase) * 2.2f * (1.0f - prog(t, 2.15f, 0.4f));
-                }
-                const float a = (0.55f + 0.45f * (1.0f - prog(t, p->start + p->flight, 0.3f))) *
-                                (1.0f - fill * 0.85f);
-                add_rect(c, x, y, 1.0f, 1.0f, color, a);
-            }
-        }
-    }
-
-    // A small flash where each grain lands.
-    for (int i = 0; i < s->part_count; ++i) {
-        const nb_boot_part_t *p = &s->parts[i];
-        const float landed = prog(t, p->start + p->flight, 0.25f);
-        if (landed > 0.0f && landed < 1.0f) {
-            add_rect(c, p->tx - 0.5f, p->ty - 0.5f, 2.0f, 2.0f, kWhite, (1.0f - landed) * 0.45f);
-        }
-    }
-
-    if (fill > 0.0f) {
-        const float glow = 6.0f * fill * (1.0f - prog(t, 2.5f, 0.3f));
-        if (fill < 1.0f) {
-            draw_glow(s, c, glow * fill, 1.0f);
-            draw_name_channels(s, c, 3.5f * (1.0f - out_cubic(fill)), fill);
-        } else {
-            draw_name(s, c, 1.0f, -1.0f, glow);
-        }
-    }
-    draw_ripple(s, c, prog(t, kRippleFrom, kRippleFor));
+    glow_line(c, left, right, mid_y, 1.0f - prog(t, kLineFor, kLineFadeFor));
 }
 
 // ---------------------------------------------------------------------------
@@ -461,7 +395,8 @@ static void draw_finale(const nb_boot_scene_t *s, canvas_t *c, float ft, float l
     if (ft < kFold) {
         const float sq = in_back(ft / kFold);
         const float bright = lerpf(level, 1.0f, clamp01(ft / 0.2f));
-        draw_glow(s, c, (6.0f + 10.0f * sq) * bright, fmaxf(0.3f, 1.0f - sq));
+        draw_glow(s, c, lerpf(kGlowRest, kGlowStrong, ft / kFold) * bright,
+                  max_f(0.3f, 1.0f - sq));
         draw_name_squeezed(s, c, 1.0f - sq, bright);
         if (sq > 0.5f) {
             glow_line(c, left, right, mid_y, (sq - 0.5f) * 2.0f);
@@ -476,15 +411,42 @@ static void draw_finale(const nb_boot_scene_t *s, canvas_t *c, float ft, float l
                   lerpf(mid_y, ry, u), 1.0f);
         return;
     }
-    const float open = out_back(prog(ft, kMoveEnd, kOpenFor));
-    const float settle = prog(ft, kMoveEnd + kOpenFor, kSettleFor);
+    const float open = out_back(prog(ft, kMoveEnd, kEyesFor));
+    const float settle = prog(ft, kMoveEnd + kEyesFor, kSettleFor);
+    const float blink = ft > kBlinkFrom && ft < kBlinkFrom + kBlinkFor
+                            ? sinf(3.14159265f * (ft - kBlinkFrom) / kBlinkFor)
+                            : 0.0f;
     const rgb_t fill = mix(kEyeGlowing, kWhite, settle);
     const nb_boot_eye_t *eyes[2] = {le, re};
     const float centers[2][2] = {{lx, ly}, {rx, ry}};
     for (int i = 0; i < 2; ++i) {
-        const float h = lerpf(2.5f, (float)eyes[i]->height, open);
-        glow_box(c, centers[i][0], centers[i][1], (float)eyes[i]->width, fmaxf(2.5f, h),
+        const float h =
+            lerpf(2.5f, (float)eyes[i]->height, open) * (1.0f - kBlinkDepth * blink);
+        glow_box(c, centers[i][0], centers[i][1], (float)eyes[i]->width, max_f(2.5f, h),
                  (float)eyes[i]->radius, fill, 1.0f, 0.6f * (1.0f - settle), 6.0f, settle);
+    }
+}
+
+#define DOT_RADIUS 1.6f
+#define DOT_SIGMA 3.0f
+
+static float dot_x(const nb_boot_scene_t *s, int k) {
+    return s->layout.screen_w * 0.5f + ((float)k - 1.5f) * 12.0f;
+}
+
+// The top left of a dot's square and the dot's offset in it are the same for
+// every dot (12 px apart), so its glow and edge are one table each.
+static void build_dots(nb_boot_scene_t *s) {
+    const float cx = dot_x(s, 0), cy = (float)s->layout.dots_y;
+    const int left = (int)(cx - (float)(NB_BOOT_DOT_SPAN / 2));
+    const int top = (int)(cy - (float)(NB_BOOT_DOT_SPAN / 2));
+    for (int j = 0; j < NB_BOOT_DOT_SPAN; ++j) {
+        for (int i = 0; i < NB_BOOT_DOT_SPAN; ++i) {
+            const float dx = (float)(left + i) + 0.5f - cx, dy = (float)(top + j) + 0.5f - cy;
+            const float d2 = dx * dx + dy * dy;
+            s->dot_glow[j * NB_BOOT_DOT_SPAN + i] = expf(-d2 / (2.0f * DOT_SIGMA * DOT_SIGMA));
+            s->dot_cover[j * NB_BOOT_DOT_SPAN + i] = clamp01(DOT_RADIUS + 0.5f - sqrtf(d2));
+        }
     }
 }
 
@@ -492,23 +454,25 @@ static void draw_dots(const nb_boot_scene_t *s, canvas_t *c, const nb_boot_frame
     if (f->dots_alpha <= 0.0f) {
         return;
     }
-    const float r = 1.6f, sigma = 3.0f;
-    const float peak = r * r / (2.0f * sigma * sigma);  // a small disc blurred is about a point
+    // A small disc blurred is about a point of this height.
+    const float peak = DOT_RADIUS * DOT_RADIUS / (2.0f * DOT_SIGMA * DOT_SIGMA);
+    const float cy = (float)s->layout.dots_y;
+    const int top = (int)(cy - (float)(NB_BOOT_DOT_SPAN / 2));
     for (int k = 0; k < NB_BOOT_STAGES; ++k) {
-        const float cx = s->layout.screen_w * 0.5f + ((float)k - 1.5f) * 12.0f;
-        const float cy = (float)s->layout.dots_y;
+        const int left = (int)(dot_x(s, k) - (float)(NB_BOOT_DOT_SPAN / 2));
         const float lit = f->dots[k];
-        for (int y = (int)(cy - 9.0f); y <= (int)(cy + 9.0f); ++y) {
-            for (int x = (int)(cx - 9.0f); x <= (int)(cx + 9.0f); ++x) {
-                const float dx = (float)x + 0.5f - cx, dy = (float)y + 0.5f - cy;
-                const float d2 = dx * dx + dy * dy;
-                const float cover = clamp01(r + 0.5f - sqrtf(d2));
+        for (int j = 0; j < NB_BOOT_DOT_SPAN; ++j) {
+            for (int i = 0; i < NB_BOOT_DOT_SPAN; ++i) {
+                const int x = left + i, y = top + j;
+                const float cover = s->dot_cover[j * NB_BOOT_DOT_SPAN + i];
                 if (lit > 0.0f) {
                     px_add(c, x, y, kIce2,
-                           f->dots_alpha * lit * peak * expf(-d2 / (2.0f * sigma * sigma)));
+                           f->dots_alpha * lit * peak * s->dot_glow[j * NB_BOOT_DOT_SPAN + i]);
                 }
-                px_over(c, x, y, kIce2, f->dots_alpha * 0.16f * cover);
-                px_over(c, x, y, kIce, f->dots_alpha * lit * cover);
+                if (cover > 0.0f) {
+                    px_over(c, x, y, kIce2, f->dots_alpha * 0.16f * cover);
+                    px_over(c, x, y, kIce, f->dots_alpha * lit * cover);
+                }
             }
         }
     }
@@ -554,7 +518,7 @@ static void build_glow(nb_boot_scene_t *s) {
 }
 
 bool nb_boot_scene_init(nb_boot_scene_t *scene, const nb_boot_layout_t *layout,
-                        const nb_boot_glyph_t *glyph, uint32_t seed) {
+                        const nb_boot_glyph_t *glyph) {
     memset(scene, 0, sizeof(*scene));
     if (glyph == NULL || glyph->alpha == NULL || glyph->width <= 0 || glyph->height <= 0 ||
         glyph->width > NB_BOOT_GLYPH_MAX_W || glyph->height > NB_BOOT_GLYPH_MAX_H ||
@@ -566,62 +530,47 @@ bool nb_boot_scene_init(nb_boot_scene_t *scene, const nb_boot_layout_t *layout,
     scene->name_left = (layout->screen_w - glyph->width) / 2;
     scene->name_top = (int)lroundf(layout->name_center_y - glyph->height * 0.5f);
     build_glow(scene);
-
-    int lit = 0;
-    for (int i = 0; i < glyph->width * glyph->height; ++i) {
-        lit += glyph->alpha[i] > 120;
-    }
-    if (lit == 0) {
-        return true;
-    }
-    const float keep = fminf(1.0f, (float)NB_BOOT_PARTS_MAX / (float)lit);
-    uint32_t rng = seed;
-    const float span = (float)(glyph->width > 1 ? glyph->width - 1 : 1);
-    for (int y = 0; y < glyph->height; ++y) {
-        for (int x = 0; x < glyph->width; ++x) {
-            if (glyph->alpha[y * glyph->width + x] <= 120 || next_random(&rng) >= keep ||
-                scene->part_count >= NB_BOOT_PARTS_MAX) {
-                continue;
-            }
-            nb_boot_part_t *p = &scene->parts[scene->part_count++];
-            p->tx = (float)(scene->name_left + x);
-            p->ty = (float)(scene->name_top + y);
-            // From anywhere on the screen, along a curve bowed to one side.
-            p->sx = next_random(&rng) * (float)layout->screen_w;
-            p->sy = next_random(&rng) * (float)layout->screen_h;
-            const float dx = p->tx - p->sx, dy = p->ty - p->sy;
-            float len = sqrtf(dx * dx + dy * dy);
-            if (len < 1.0f) {
-                len = 1.0f;
-            }
-            const float bow = (next_random(&rng) - 0.5f) * 0.9f * len;
-            p->cx = (p->sx + p->tx) * 0.5f - dy / len * bow;
-            p->cy = (p->sy + p->ty) * 0.5f + dx / len * bow;
-            // The name fills from left to right, loosely.
-            const float jitter = next_random(&rng);
-            p->start = 0.5f + ((float)x / span) * 0.45f + jitter * 0.25f;
-            p->flight = 0.75f + jitter * 0.3f;
-            p->phase = next_random(&rng) * 6.28f;
-            p->stub = next_random(&rng) < 0.06f;
-        }
-    }
+    build_dots(scene);
     return true;
 }
 
-void nb_boot_render(const nb_boot_scene_t *scene, const nb_boot_frame_t *frame,
-                    uint16_t *pixels, nb_boot_box_t *drawn) {
-    canvas_t c = {pixels, scene->layout.screen_w, scene->layout.screen_h, {0, 0, -1, -1}};
-    memset(pixels, 0, sizeof(uint16_t) * (size_t)c.w * (size_t)c.h);
+void nb_boot_clear_all(nb_boot_box_t boxes[NB_BOOT_REGIONS], int screen_w, int screen_h) {
+    for (int k = 0; k < NB_BOOT_REGIONS; ++k) {
+        boxes[k] = (nb_boot_box_t){0, 0, -1, -1};
+    }
+    boxes[NB_BOOT_REGION_SCENE] = (nb_boot_box_t){0, 0, screen_w - 1, screen_h - 1};
+}
+
+static void clear_box(uint16_t *pixels, int w, int h, nb_boot_box_t b) {
+    b.x0 = b.x0 < 0 ? 0 : b.x0;
+    b.y0 = b.y0 < 0 ? 0 : b.y0;
+    b.x1 = b.x1 >= w ? w - 1 : b.x1;
+    b.y1 = b.y1 >= h ? h - 1 : b.y1;
+    if (b.x1 < b.x0) {
+        return;
+    }
+    for (int y = b.y0; y <= b.y1; ++y) {
+        memset(&pixels[y * w + b.x0], 0, sizeof(uint16_t) * (size_t)(b.x1 - b.x0 + 1));
+    }
+}
+
+void nb_boot_render(const nb_boot_scene_t *scene, const nb_boot_frame_t *frame, uint16_t *pixels,
+                    nb_boot_box_t boxes[NB_BOOT_REGIONS]) {
+    const int w = scene->layout.screen_w, h = scene->layout.screen_h;
+    for (int k = 0; k < NB_BOOT_REGIONS; ++k) {
+        clear_box(pixels, w, h, boxes[k]);
+        boxes[k] = (nb_boot_box_t){0, 0, -1, -1};
+    }
+    canvas_t c = {pixels, w, h, &boxes[NB_BOOT_REGION_SCENE]};
     switch (frame->phase) {
-        case NB_BOOT_PHASE_BUILD:
+        case NB_BOOT_PHASE_INTRO:
             if (scene->glyph != NULL) {
-                draw_build(scene, &c, frame->build_s);
+                draw_intro(scene, &c, frame->intro_s);
             }
             break;
         case NB_BOOT_PHASE_NAME:
             if (scene->glyph != NULL) {
-                draw_name(scene, &c, frame->level, prog(frame->name_s, 0.05f, 0.6f),
-                          8.0f * prog(frame->name_s, 0.0f, 0.3f));
+                draw_name(scene, &c, frame->level, -1.0f, kGlowRest);
             }
             break;
         case NB_BOOT_PHASE_FINALE:
@@ -630,9 +579,8 @@ void nb_boot_render(const nb_boot_scene_t *scene, const nb_boot_frame_t *frame,
             }
             break;
         case NB_BOOT_PHASE_DONE:
-            *drawn = c.box;
             return;
     }
+    c.box = &boxes[NB_BOOT_REGION_DOTS];
     draw_dots(scene, &c, frame);
-    *drawn = c.box;
 }

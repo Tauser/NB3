@@ -10,6 +10,7 @@
 
 #include "behavior/expression_arbiter.h"
 #include "face/audio_levels.h"
+#include "face/boot_ears.h"
 #include "core/nb_conv_led.h"
 #include "core/nb_led_anim.h"
 #include "core/nb_led_settings.h"
@@ -20,11 +21,13 @@
 // expression and the conversation state and renders a frame with
 // nb_led_anim (mood shimmer, listening glow that swells with the user's
 // voice, thinking glide, speech that follows the robot's voice, a hue spin
-// when dizzy).
+// when dizzy). While the boot screen plays, `boot_ears` sets the levels
+// instead, in the name's ice turning to the mood's colour.
 class MoodLights {
 public:
     MoodLights(gpio_num_t gpio, uint32_t count, uint8_t max_brightness,
-               ExpressionArbiter& arbiter, const AudioLevels& levels);
+               ExpressionArbiter& arbiter, const AudioLevels& levels,
+               const BootEars* boot_ears = nullptr);
     ~MoodLights();
 
     MoodLights(const MoodLights&) = delete;
@@ -41,6 +44,7 @@ private:
 
     ExpressionArbiter& arbiter_;
     const AudioLevels& levels_;
+    const BootEars* boot_ears_;
     led_strip_handle_t strip_ = nullptr;
     esp_timer_handle_t frame_timer_ = nullptr;
     uint32_t count_;

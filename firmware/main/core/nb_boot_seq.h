@@ -8,12 +8,14 @@
 extern "C" {
 #endif
 
-// The boot screen's timeline (docs/README.md D-037). Grains fly into the name
-// (BUILD), the name is shown whole and, while the server has not answered,
-// breathes (NAME), then folds into a line that becomes the eyes (FINALE) and
-// the avatar takes over (DONE). Four status dots under the name follow the
-// real stages of the boot. Drawing is nb_boot_render's job; this only says
-// what is on the screen at a given time.
+// The boot screen's timeline, "Despertar" (docs/README.md D-037). A line of
+// light grows from the centre and opens into the name (INTRO); while the
+// server has not answered, the name breathes (NAME); then it folds back into a
+// line that splits into the eyes, which open and blink once (FINALE), and the
+// avatar takes over (DONE). Four status dots under the name follow the real
+// stages of the boot. The head LEDs ("ears") and three short sounds follow
+// the same clock. Drawing is nb_boot_render's job; this only says what is on
+// the screen, on the ears and in the speaker at a given time.
 //
 // The name waits for the server, so the eyes only open on a robot that can
 // talk. Something the user has to see (Wi-Fi setup, an activation code, an
@@ -28,17 +30,24 @@ typedef enum {
 } nb_boot_stage_t;
 
 typedef enum {
-    NB_BOOT_PHASE_BUILD = 0,
+    NB_BOOT_PHASE_INTRO = 0,
     NB_BOOT_PHASE_NAME,
     NB_BOOT_PHASE_FINALE,
     NB_BOOT_PHASE_DONE,
 } nb_boot_phase_t;
 
-#define NB_BOOT_BUILD_MS 2800u      // grains in flight until the name is whole
-#define NB_BOOT_NAME_MIN_MS 700u    // the name's highlight sweep, always shown
-#define NB_BOOT_FINALE_MS 1600u     // fold, line to the eyes, eyes open, glow out
+// Sounds, as bits of nb_boot_frame_t.sounds; each plays once.
+typedef enum {
+    NB_BOOT_SOUND_HUM = 1 << 0,    // a low hum under the line of light
+    NB_BOOT_SOUND_CHORD = 1 << 1,  // a bell chord as the name opens
+    NB_BOOT_SOUND_HELLO = 1 << 2,  // two rising notes as the eyes open
+} nb_boot_sound_t;
+
+#define NB_BOOT_INTRO_MS 1900u      // line, opening into the name, highlight sweep
+#define NB_BOOT_FINALE_MS 1750u     // fold, line to the eyes, eyes open, glow out, one blink
 #define NB_BOOT_WAIT_MAX_MS 15000u  // from the start: the face comes without the server
-#define NB_BOOT_CHORD_MS 2850u      // the chord sounds as the name locks in
+#define NB_BOOT_CHORD_MS 1120u      // from the start: the name has just opened
+#define NB_BOOT_HELLO_MS 850u       // into the finale: the eyes start to open
 #define NB_BOOT_DOT_STEP_MS 350u    // a dot never lights before k steps from the start
 #define NB_BOOT_DOT_RAMP_MS 200u
 #define NB_BOOT_BREATH_MS 2600u     // one breath of the waiting name
@@ -51,15 +60,17 @@ typedef struct {
     bool stage_seen[NB_BOOT_STAGES];
     uint32_t stage_ms[NB_BOOT_STAGES];
     bool released;      // the name may give way to the eyes
-    bool chord_told;
+    uint32_t sounds_told;
     float level_at_fold;  // the name's brightness when the fold began
     float last_level;
+    float ears_at_fold[2];
+    float last_ears[2];
 } nb_boot_seq_t;
 
-// What to draw now. Times are in seconds from the start of their phase.
+// What to show now. Times are in seconds from the start of their phase.
 typedef struct {
     nb_boot_phase_t phase;
-    float build_s;   // BUILD
+    float intro_s;   // INTRO
     float name_s;    // NAME
     float finale_s;  // FINALE
     // The name's brightness: 1 when whole, lower while it breathes. In the
@@ -67,7 +78,13 @@ typedef struct {
     float level;
     float dots[NB_BOOT_STAGES];  // each status dot, 0 dim .. 1 lit
     float dots_alpha;            // the row of dots, 1 until it fades in the finale
-    bool chord;  // true on the one update when the chord should start
+    uint32_t sounds;             // nb_boot_sound_t bits due on this update
+    // The ears, mirrored left and right: the upper LED (a) and the lower one
+    // (b), 0 off .. 1 full, and how far their colour has gone from the name's
+    // ice to the mood's (0 .. 1).
+    float ear_a;
+    float ear_b;
+    float ear_mood;
 } nb_boot_frame_t;
 
 // `skip` (the boot after a crash or a brownout) starts DONE: the face comes

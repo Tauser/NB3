@@ -160,7 +160,9 @@ endif()
 
 idf_component_register(SRCS ${NB3_SOURCES} ${XIAOZHI_SOURCES}
                     EMBED_FILES ${LANG_SOUNDS} ${COMMON_SOUNDS} "${NB3_WAKE_MODEL}"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/face/boot_hum.ogg"
                                 "${CMAKE_CURRENT_SOURCE_DIR}/face/boot_chord.ogg"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/face/boot_hello.ogg"
                     INCLUDE_DIRS ${NB3_INCLUDE_DIRS} ${XIAOZHI_INCLUDE_DIRS}
                     WHOLE_ARCHIVE
                     PRIV_REQUIRES
@@ -241,6 +243,10 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     list(FILTER NB3_C_SOURCES INCLUDE REGEX "\\.c$")
     set_source_files_properties(${NB3_C_SOURCES} PROPERTIES
         COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-std=c17")
+    # The boot screen draws every pixel in software on the LVGL task: built
+    # for speed, not size, it holds a higher frame rate.
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/core/nb_boot_render.c" PROPERTIES
+        COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-std=c17;-O2")
 
     # LVGL's builtin pool lives in PSRAM, as in xiaozhi.
     idf_component_get_property(lvgl_lib lvgl__lvgl COMPONENT_LIB)

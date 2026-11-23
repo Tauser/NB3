@@ -15,6 +15,7 @@
 #include "core/nb_overlay_anchor.h"
 #include "core/nb_turn.h"
 #include "face/audio_levels.h"
+#include "face/boot_ears.h"
 #include "core/nb_avatar.h"
 #include "core/nb_gaze.h"
 #include "core/nb_banner.h"
@@ -81,12 +82,16 @@ public:
     // SetupUI(): whether to play it at all (not after a crash: the face comes
     // back at once), what to do once the first frame is on the panel (the
     // backlight, so the panel's power-on garbage is never seen) and how to play
-    // the chord as the name locks in. Both run on the LVGL task.
+    // its sounds (nb_boot_sound_t bits, each told once, on its cue). Both run
+    // on the LVGL task. The head LEDs follow the screen through `ears`.
     void SetBootShow(bool show) { boot_show_ = show; }
     void SetFirstFrameListener(std::function<void()> listener) {
         first_frame_listener_ = std::move(listener);
     }
-    void SetBootChord(std::function<void()> chord) { boot_chord_ = std::move(chord); }
+    void SetBootSounds(std::function<void(uint32_t sounds)> play) {
+        boot_sounds_ = std::move(play);
+    }
+    void SetBootEars(BootEars* ears) { boot_ears_ = ears; }
     // A stage of the boot was reached (the status dots). Any task, any time.
     void SetBootStage(nb_boot_stage_t stage) { boot_stages_ |= 1u << stage; }
     // A touch: the rest of the boot screen is skipped. Any task.
@@ -136,6 +141,7 @@ public:
 private:
     static void OnTimer(lv_timer_t* timer);
     static void OnDraw(lv_event_t* event);
+    static void OnRefreshStart(lv_event_t* event);
     static void OnRefreshReady(lv_event_t* event);
     bool StartBoot();
     void BootTick(uint32_t now);
@@ -190,19 +196,30 @@ private:
     // plays (LVGL task, after SetupUI()).
     bool boot_show_ = true;
     std::function<void()> first_frame_listener_;
-    std::function<void()> boot_chord_;
+    std::function<void(uint32_t)> boot_sounds_;
+    BootEars* boot_ears_ = nullptr;
     std::atomic<uint32_t> boot_stages_{0};
     std::atomic<bool> boot_skip_{false};
     bool boot_active_ = false;
     bool first_frame_queued_ = false;  // a frame was invalidated: the next refresh shows it
     bool first_frame_told_ = false;
-    uint32_t boot_frames_ = 0;
-    uint32_t boot_render_us_ = 0;
+    // Per phase (INTRO, NAME, FINALE), for the summary logged at the end.
+    struct BootStats {
+        uint32_t frames = 0;
+        uint32_t wall_ms = 0;
+        uint32_t render_us = 0;
+        uint32_t repaint_px = 0;
+        uint32_t refreshes = 0;   // LVGL refreshes: drawing and sending to the panel
+        uint32_t refresh_us = 0;
+    };
+    BootStats boot_stats_[NB_BOOT_PHASE_DONE] = {};
+    uint32_t boot_last_ms_ = 0;
+    int64_t refresh_started_us_ = 0;
     nb_boot_seq_t boot_seq_ = {};
     nb_boot_scene_t* boot_scene_ = nullptr;
     uint16_t* boot_pixels_ = nullptr;
     lv_image_dsc_t boot_image_ = {};
-    nb_boot_box_t boot_drawn_ = {0, 0, -1, -1};
+    nb_boot_box_t boot_boxes_[NB_BOOT_REGIONS] = {};  // what the last frame drew
 
     // System banner. xiaozhi calls arrive from other tasks and only touch
     // banner_ and last_status_ under banner_mutex_ (held for microseconds);

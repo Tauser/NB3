@@ -71,9 +71,17 @@
 
 #define TAG "NoiseBotV3Board"
 
-// The boot chord (tools/gen_sons.py --boot), embedded by main/CMakeLists.txt.
+// The boot screen's sounds (tools/gen_sons.py --boot), embedded by main/CMakeLists.txt.
+extern const char boot_hum_ogg_start[] asm("_binary_boot_hum_ogg_start");
+extern const char boot_hum_ogg_end[] asm("_binary_boot_hum_ogg_end");
 extern const char boot_chord_ogg_start[] asm("_binary_boot_chord_ogg_start");
 extern const char boot_chord_ogg_end[] asm("_binary_boot_chord_ogg_end");
+extern const char boot_hello_ogg_start[] asm("_binary_boot_hello_ogg_start");
+extern const char boot_hello_ogg_end[] asm("_binary_boot_hello_ogg_end");
+
+// A boot sound that reaches the speaker this late no longer matches the
+// picture: it is dropped (the audio service may still be starting at the hum).
+constexpr int64_t kBootSoundLateUs = 300 * 1000;
 
 // Duplex I2S codec for the INMP441: reads the slot selected by the mic's L/R
 // pin, high-passes the signal and honours input_gain_ (dB) like the codecs
@@ -354,6 +362,7 @@ private:
     ClockService clock_;
     MemoryService memory_{store_, clock_, mood_};
     AudioLevels audio_levels_;
+    BootEars boot_ears_;  // the boot screen's head LEDs: FaceDisplay writes, MoodLights draws
     TalkLog talk_log_{store_, clock_};
     TalkOrigin talk_origin_{talk_log_};
     ListenTimeout listen_timeout_{CONFIG_NB3_LISTEN_SILENCE_S, talk_log_};
@@ -504,12 +513,37 @@ public:
         // power-on noise is never seen.
         display_->SetBootShow(!IsFaultReset(esp_reset_reason()));
         display_->SetFirstFrameListener([this] { GetBacklight()->RestoreBrightness(); });
-        display_->SetBootChord([] {
-            // On the main task: decoding the sound has no place on the LVGL task.
-            Application::GetInstance().Schedule([] {
-                Application::GetInstance().GetAudioService().PlaySound(std::string_view(
-                    boot_chord_ogg_start, boot_chord_ogg_end - boot_chord_ogg_start));
-            });
+        display_->SetBootEars(&boot_ears_);
+        display_->SetBootSounds([](uint32_t sounds) {
+            const int64_t due = esp_timer_get_time();
+            for (uint32_t bit = 1; bit <= NB_BOOT_SOUND_HELLO; bit <<= 1) {
+                if (!(sounds & bit)) {
+                    continue;
+                }
+                std::string_view sound;
+                switch (bit) {
+                    case NB_BOOT_SOUND_HUM:
+                        sound = {boot_hum_ogg_start,
+                                 static_cast<size_t>(boot_hum_ogg_end - boot_hum_ogg_start)};
+                        break;
+                    case NB_BOOT_SOUND_CHORD:
+                        sound = {boot_chord_ogg_start,
+                                 static_cast<size_t>(boot_chord_ogg_end - boot_chord_ogg_start)};
+                        break;
+                    default:
+                        sound = {boot_hello_ogg_start,
+                                 static_cast<size_t>(boot_hello_ogg_end - boot_hello_ogg_start)};
+                        break;
+                }
+                // On the main task: decoding the sound has no place on the LVGL task.
+                Application::GetInstance().Schedule([sound, due] {
+                    if (esp_timer_get_time() - due > kBootSoundLateUs) {
+                        ESP_LOGI(TAG, "Boot sound dropped: too late for the picture");
+                        return;
+                    }
+                    Application::GetInstance().GetAudioService().PlaySound(sound);
+                });
+            }
         });
         InitializeButtons();
         ImuProbeAtBoot();
@@ -577,7 +611,7 @@ public:
                                          talk_origin_);
         RegisterReminderTools(reminders);
         static MoodLights mood_lights(MOOD_LED_GPIO, MOOD_LED_COUNT, MOOD_LED_MAX_BRIGHTNESS,
-                                      arbiter_, audio_levels_);
+                                      arbiter_, audio_levels_, &boot_ears_);
         static PanelServer panel({link, energy, behavior_, store_, talk_log_, mood_lights, sounds, display_,
                                   ResetReasonName(esp_reset_reason())});
         RegisterPanelTools(panel);
