@@ -899,12 +899,22 @@ trilho lógico) e ids conhecidos.
   - Segundo teste (23/11): 4 buscas, 2,3–3,6 s, clima de Curitiba certo (o LLM
     ainda tenta o `get_weather` antes e completa com a busca); memória interna
     mínima caiu para 19 KB na terceira busca. Falta: sem rede e chave inválida.
-- [ ] **Panic no boot na troca de tema dos assets (23/11):** `Cache error`
+- [~] **Panic no boot na troca de tema dos assets (23/11):** `Cache error`
   (Dbus write rejected) no `taskLVGL`, dentro de `lv_free` do pool TLSF ao
   desenhar o olho (`Painter::Line`), no mesmo instante de "Refreshing display
-  theme". Parece corrupção do heap do LVGL por acesso fora do lock na troca de
-  tema/fontes; o boot seguinte passou. Não há rastro da busca no backtrace.
-  Investigar.
+  theme"; o boot seguinte passou. Não há rastro da busca no backtrace.
+  Causa (`f90ef4e`): o `Assets::LvglStrategy::Apply` do xiaozhi cria a fonte
+  dos assets (`cbin_font_create` → `lv_malloc`) no main task sem o lock do
+  LVGL, e com `LV_OS_NONE` o heap do LVGL não tem mutex próprio: corre com o
+  `taskLVGL` alocando máscaras de linha. O descritor da fonte começa com dois
+  ponteiros para o mmap dos assets, que caem justamente nos campos de lista
+  livre do bloco TLSF; o `block_remove` seguinte escreve no flash mapeado
+  (0x3d3165d8), que o cache recusa. Não é acesso à PSRAM com cache desligado:
+  esse caso tem outro bit (`DBUS_ACS_MSK_DC`) e outra mensagem. Correção: o
+  patch segura o lock (recursivo) do display do fim dos srmodels até o fim do
+  `Apply`; `FaceDisplay::SetTheme` também pega o lock (a ferramenta
+  `self.screen.set_theme` o chama sem ele). Host-tests 51/51. Falta: build
+  limpo e vários boots seguidos na placa sem panic.
 - [~] **AEC/gate após revisão de bancada:** delay selecionável por Kconfig,
   mantido o default 120 sem alegar medição; comparação 120 × 0 documentada e
   teste host de reordenação das callbacks. Gate exige três quadros consecutivos
