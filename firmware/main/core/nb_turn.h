@@ -61,6 +61,11 @@ void nb_turn_user_text(nb_turn_t *turn, uint32_t text_id, uint32_t now_ms);
 // A sentence of the answer arrived.
 void nb_turn_sentence(nb_turn_t *turn);
 
+// xiaozhi.me sends "% <tool name>..." as assistant text when the LLM calls a
+// tool. It is not part of the answer: the robot is still waiting (a web
+// search takes seconds), so it must not count as the first sentence.
+bool nb_turn_is_tool_call(const char *assistant_text);
+
 // The device state, every tick.
 void nb_turn_device(nb_turn_t *turn, nb_turn_device_t device);
 

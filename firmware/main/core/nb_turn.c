@@ -80,3 +80,7 @@ void nb_turn_update(nb_turn_t *turn, bool audible, uint32_t now_ms, nb_turn_out_
     out->speech_started = turn->state == NB_TURN_ANSWERING ||
                           (turn->device == NB_TURN_DEVICE_SPEAKING && audible);
 }
+
+bool nb_turn_is_tool_call(const char *assistant_text) {
+    return assistant_text != NULL && assistant_text[0] == '%' && assistant_text[1] == ' ';
+}

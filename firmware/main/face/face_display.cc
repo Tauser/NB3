@@ -826,7 +826,7 @@ void FaceDisplay::SetChatMessage(const char* role, const char* content) {
         }
         std::lock_guard<std::mutex> lock(turn_mutex_);
         nb_turn_user_text(&turn_, id, NowMs());
-    } else if (strcmp(role, "assistant") == 0) {
+    } else if (strcmp(role, "assistant") == 0 && !nb_turn_is_tool_call(content)) {
         std::lock_guard<std::mutex> lock(turn_mutex_);
         nb_turn_sentence(&turn_);
     }

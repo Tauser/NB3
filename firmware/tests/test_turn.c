@@ -111,7 +111,18 @@ static void test_null_calls_are_safe(void) {
     nb_turn_reset(NULL);
 }
 
+static void test_tool_call_marker_is_not_a_sentence(void) {
+    NB_CHECK(nb_turn_is_tool_call("% self.web.search..."));
+    NB_CHECK(nb_turn_is_tool_call("% get_weather..."));
+    NB_CHECK(!nb_turn_is_tool_call("Senhor,"));
+    NB_CHECK(!nb_turn_is_tool_call("%"));
+    NB_CHECK(!nb_turn_is_tool_call("100% certo."));
+    NB_CHECK(!nb_turn_is_tool_call(""));
+    NB_CHECK(!nb_turn_is_tool_call(NULL));
+}
+
 int main(void) {
+    NB_RUN(test_tool_call_marker_is_not_a_sentence);
     NB_RUN(test_hand_waits_for_the_delay_after_the_text);
     NB_RUN(test_speaking_alone_ends_neither_the_wait_nor_starts_the_bubble);
     NB_RUN(test_first_sentence_ends_the_wait_and_starts_the_bubble);
