@@ -1048,6 +1048,11 @@ trilho lógico) e ids conhecidos.
     "ouviu" "Obrigado."; um chamado real deu 253. Corte subiu para 240
     (`wake/micro_wake_word.cc`), confirmado no boot (`cutoff 240/255`).
     Falta: ver se o "Nexo" falado de longe ou baixo ainda passa de 240.
+  - Painel sobe na hora (22/11): pedido no meio da conversa, o servidor
+    esperava o robô ficar ocioso e a página parecia inacessível enquanto
+    o usuário seguia falando. Agora `PanelServer::Open` inicia direto
+    (`555afd5`). Falta: abrir a página no meio de uma conversa e ver se o
+    áudio não engasga.
 - [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
   casca `behavior/listen_timeout`): escutando sem mudança no VAD por
   `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice
