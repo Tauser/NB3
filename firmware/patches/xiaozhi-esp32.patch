@@ -89,6 +89,36 @@ index 31de205..c1df20c 100644
  
      switch (new_state) {
          case kDeviceStateUnknown:
+diff --git a/main/assets.cc b/main/assets.cc
+index ee49119..6b95205 100644
+--- a/main/assets.cc
++++ b/main/assets.cc
+@@ -15,6 +15,7 @@
+ #include <noto_font_bundle.h>
+ 
+ #include <cstring>
++#include <optional>
+ 
+ #define TAG "Assets"
+ #define PARTITION_LABEL "assets"
+@@ -280,6 +281,17 @@
+ 
+     Assets::LoadSrmodelsFromIndex(assets, root.get());
+ 
++    // From here on, fonts and images are built with lv_malloc and theme
++    // objects the LVGL task draws with are swapped. LVGL's heap has no lock of
++    // its own (LV_OS_NONE), so without the display lock this races the refresh
++    // task and corrupts the TLSF pool. The lock is recursive, so the display
++    // calls below may take it again.
++    auto lock_display = Board::GetInstance().GetDisplay();
++    std::optional<DisplayLockGuard> lvgl_lock;
++    if (lock_display != nullptr) {
++        lvgl_lock.emplace(lock_display);
++    }
++
+     auto& theme_manager = LvglThemeManager::GetInstance();
+     auto light_theme = theme_manager.GetTheme("light");
+     auto dark_theme = theme_manager.GetTheme("dark");
 diff --git a/main/audio/audio_codec.h b/main/audio/audio_codec.h
 index a267dbb..c4d8903 100644
 --- a/main/audio/audio_codec.h

@@ -857,6 +857,11 @@ void FaceDisplay::SetTheme(Theme* theme) {
     // reload and may free the old fonts, so only a shared reference is taken
     // here; the LVGL task adopts it in UpdateBanner() while banner_font_
     // still keeps the previous font alive.
+    // Replacing pending_font_ may drop the last reference to a font, whose
+    // destructor calls lv_free; LVGL's heap has no lock of its own, so this
+    // runs under the display lock (recursive: xiaozhi's callers may hold it).
+    // Lock order is display, then banner_mutex_, as on the LVGL task.
+    DisplayLockGuard display_lock(this);
     current_theme_ = theme;
     if (theme == nullptr) {
         return;
