@@ -192,13 +192,11 @@ PanelServer::OpenResult PanelServer::Open() {
         return OpenResult::kNoNetwork;
     }
     std::lock_guard<std::mutex> life(life_mutex_);
-    // Starting the server takes CPU and Wi-Fi time the audio needs, so while the robot
-    // is talking it waits for the next idle moment (Tick).
-    const bool idle = Application::GetInstance().GetDeviceState() == kDeviceStateIdle;
-    if (idle && !StartServer()) {
+    // Started right away, even mid-conversation: the user opens the page while
+    // still talking, and a server that waited for idle looked unreachable.
+    if (!StartServer()) {
         return OpenResult::kFailed;
     }
-    pending_start_ = !idle;
     uint32_t code;
     {
         std::lock_guard<std::mutex> lock(auth_mutex_);
@@ -223,10 +221,9 @@ PanelServer::OpenResult PanelServer::Open() {
 
 void PanelServer::Close() {
     std::lock_guard<std::mutex> life(life_mutex_);
-    if (server_ == nullptr && !pending_start_) {
+    if (server_ == nullptr) {
         return;
     }
-    pending_start_ = false;
     {
         std::lock_guard<std::mutex> lock(auth_mutex_);
         nb_panel_auth_close(&auth_);
@@ -271,12 +268,6 @@ void PanelServer::Tick() {
             shown_ms_ = NowMs();
         }
         if (idle) {
-            if (pending_start_) {
-                pending_start_ = false;
-                if (!StartServer()) {
-                    close = true;
-                }
-            }
             idle_seen_ = true;
         } else if (idle_seen_) {
             close = true;
