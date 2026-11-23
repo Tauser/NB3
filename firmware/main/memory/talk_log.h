@@ -45,6 +45,8 @@ private:
     void Run();
     void Queue(nb_talk_log_entry_t& entry);
     bool Open();
+    // Writes the last lines of the history to the console once the card opens.
+    void PrintTail(int lines);
     void Write(const char* line, size_t length);
 
     StoreService& store_;

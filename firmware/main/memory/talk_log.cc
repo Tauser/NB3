@@ -11,6 +11,9 @@ constexpr const char* kFiles[2] = {"conversas.log", "conversas_2.log"};
 // A burst (wake, start, heard, said within a second or two) fits; a card
 // stuck for long drops lines rather than blocking the caller.
 constexpr UBaseType_t kQueueLength = 24;
+// Enough to cover the last few conversations when reading the console after a
+// reset, without the panel or pulling the card.
+constexpr int kBootTailLines = 80;
 
 bool Append(uint32_t, const uint8_t* payload, uint32_t length, void* ctx) {
     static_cast<std::string*>(ctx)->append(reinterpret_cast<const char*>(payload), length);
@@ -128,7 +131,34 @@ bool TalkLog::Open() {
     current_ = scans[1].last_seq > scans[0].last_seq ? 1 : 0;
     seq_ = scans[current_].last_seq;
     open_ = true;
+    PrintTail(kBootTailLines);
     return true;
+}
+
+void TalkLog::PrintTail(int lines) {
+    std::string text;
+    if (!ReadText(&text) || text.empty()) {
+        return;
+    }
+    // Walk back to the start of the wanted first line.
+    size_t start = text.size();
+    int found = 0;
+    while (start > 0) {
+        if (text[start - 1] == '\n' && start < text.size() && ++found == lines) {
+            break;
+        }
+        start--;
+    }
+    ESP_LOGI(TAG, "--- last lines of the card log ---");
+    while (start < text.size()) {
+        size_t end = text.find('\n', start);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        ESP_LOGI(TAG, "| %.*s", static_cast<int>(end - start), text.c_str() + start);
+        start = end + 1;
+    }
+    ESP_LOGI(TAG, "--- end of the card log ---");
 }
 
 void TalkLog::Write(const char* line, size_t length) {

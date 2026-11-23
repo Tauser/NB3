@@ -1038,9 +1038,12 @@ trilho lógico) e ids conhecidos.
     `close` (fechamento por silêncio do `ListenTimeout`). Dois arquivos
     de 64 KB se revezam (`conversas.log`, `conversas_2.log`): quando um
     enche, o outro é limpo e assume, e o painel junta os dois em ordem.
-    Validado na placa: linhas de boot e `system` no cartão.
-    Falta: ver `wake`, `button`, `heard`/`said` e `close` numa conversa real
-    e deixar rodando para pegar uma conversa não pedida.
+    Validado na placa: `boot`, `system`, `wake` (238 e 253/255), `button`
+    (55 ms), `heard`/`said`, `close` (15 s) e `end` em conversas reais.
+  - Histórico no console (22/11): ao abrir o cartão no boot, o `TalkLog`
+    escreve as últimas 80 linhas (`TalkLog: | ...`), então um reset pela
+    COM5 mostra o histórico sem painel nem cartão.
+    Falta: pegar uma conversa não pedida com a origem registrada.
 - [~] **Conversa sem resposta fecha em 15 s** (D-035, `core/nb_listen_idle`,
   casca `behavior/listen_timeout`): escutando sem mudança no VAD por
   `NB3_LISTEN_SILENCE_S`, o robô fecha o canal (log `ListenTimeout: No voice
