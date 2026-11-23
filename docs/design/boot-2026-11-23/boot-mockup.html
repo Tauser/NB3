@@ -1,0 +1,1112 @@
+<title>Boot do NoiseBot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab bench. The device sits on the left like a part under test;
+   the concept sheet and the build notes read on the right and below. */
+:root {
+  --bg: #eef1f3;
+  --panel: #f8fafb;
+  --fg: #12181c;
+  --muted: #5b6870;
+  --line: #d3dade;
+  --accent: #0a7ea4;
+  --accent-soft: rgba(10,126,164,.10);
+  --device: #15191c;
+  --device-edge: #2a3035;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1013; --panel: #12181c; --fg: #e3ebef; --muted: #8b99a1; --line: #222b31;
+    --accent: #7fd8f5; --accent-soft: rgba(127,216,245,.10);
+    --device: #050607; --device-edge: #1c2227; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1013; --panel: #12181c; --fg: #e3ebef; --muted: #8b99a1; --line: #222b31;
+  --accent: #7fd8f5; --accent-soft: rgba(127,216,245,.10);
+  --device: #050607; --device-edge: #1c2227; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; margin: 6px 0 10px; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font-family: var(--f-display); font-weight: 500; font-size: 19px; margin: 0 0 14px; text-wrap: balance; }
+.lead { max-width: 64ch; color: var(--muted); margin: 0; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 40px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+
+.bench { display: flex; flex-direction: column; gap: 16px; align-items: center; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+@media (max-width: 860px) { .bench { position: static; } }
+.device {
+  width: min(400px, 100%); background: var(--device); border-radius: 22px; padding: 18px 18px 34px;
+  box-shadow: 0 0 0 1px var(--device-edge), 0 24px 60px -24px rgba(0,0,0,.55);
+  position: relative;
+}
+.device canvas { display: block; width: 100%; height: auto; aspect-ratio: 240 / 296; max-width: 100%; background: #000; border-radius: 3px; }
+.ledge { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; color: #56636b; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: min(400px, 100%); }
+.btn {
+  font: 500 13px var(--f-body); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  padding: 7px 12px; border-radius: 8px; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn:focus-visible, .concept:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scrub { display: flex; gap: 10px; align-items: center; width: min(400px, 100%); }
+.scrub input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.scrub output { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+
+.sheet { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.concepts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .concepts { grid-template-columns: minmax(0, 1fr); } }
+.concept {
+  text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+}
+.concept:hover { border-color: var(--accent); }
+.concept.feature { grid-column: 1 / -1; }
+.concept[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.concept b { font-family: var(--f-display); font-weight: 500; font-size: 15px; }
+.concept span { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.concept small { font-family: var(--f-mono); font-size: 11px; color: var(--accent); letter-spacing: .03em; }
+
+.variants { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.variants h2 { margin: 0; }
+.vrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.vdesc { margin: 0; font-size: 14.5px; max-width: 64ch; }
+.vcommon { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 64ch; }
+.timeline { display: flex; flex-direction: column; gap: 10px; }
+.tl-bar { display: flex; height: 30px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+.tl-bar div { display: flex; align-items: center; padding: 0 8px; font-family: var(--f-mono); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--line); }
+.tl-bar div:last-child { border-right: 0; }
+.tl-build { background: var(--accent-soft); color: var(--accent); }
+.tl-hold { background: var(--panel); }
+.tl-fold { background: var(--accent-soft); color: var(--accent); }
+.tl-eyes { background: var(--panel); }
+.tl-notes { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+.tl-notes dt { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.tl-notes dd { margin: 0; }
+
+section.notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+@media (max-width: 860px) { section.notes { grid-template-columns: minmax(0, 1fr); } }
+.tablebox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.ok { color: var(--accent); border-color: var(--accent); }
+.pill.mid { color: #b07a12; border-color: #b07a12; }
+.pill.hard { color: #b2453a; border-color: #b2453a; }
+p.note { color: var(--muted); font-size: 14px; max-width: 64ch; }
+ul.ideas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+ul.ideas li { padding-left: 14px; border-left: 2px solid var(--line); }
+ul.ideas b { font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">NoiseBot v3 · tela de boot · mockup</div>
+    <h1>Como o Nexo acorda</h1>
+    <p class="lead">Cinco maneiras de o nome se construir na tela de 240 × 296, todas terminando do mesmo jeito: o nome se dobra numa linha de luz, a linha se parte em dois e vira os olhos. A escolhida é Ruído vira sinal, na variação Sintonia; os outros ficam para comparar. A animação roda na resolução real da tela, ampliada.</p>
+  </header>
+
+  <div class="stage">
+    <div class="bench">
+      <div class="device">
+        <canvas id="screen" width="240" height="296" aria-label="Animação de boot do NoiseBot"></canvas>
+        <div class="ledge">JD9853 · 2,01″ · 240 × 296</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="play" type="button">Pausar</button>
+        <button class="btn" id="replay" type="button">Do início</button>
+        <button class="btn" id="slow" type="button" aria-pressed="false">Câmera lenta</button>
+        <button class="btn" id="sound" type="button" aria-pressed="false">Som</button>
+        <button class="btn" id="loop" type="button" aria-pressed="true">Repetir</button>
+      </div>
+      <div class="scrub">
+        <input id="scrub" type="range" min="0" max="7" step="0.01" value="0" aria-label="Posição na animação">
+        <output id="clock">0,00 s</output>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="concepts" id="concepts">
+        <button class="concept feature" type="button" data-c="B" aria-pressed="true">
+          <b>Ruído vira sinal</b>
+          <span>O nome nasce de grãos de luz fora de foco e entra em sintonia até ficar nítido. O Nexo sai do ruído, como diz o nome do projeto.</span>
+          <small>escolhido · variação Sintonia</small>
+        </button>
+        <button class="concept" type="button" data-c="E" aria-pressed="false">
+          <b>Sinapse · globo</b>
+          <span>Nexo quer dizer ligação. A câmera começa colada no globo: um ponto de luz enorme e desfocado dispara e a rede de neurônios acende ocupando a tela toda. A câmera recua e o globo inteiro aparece, girando e encolhendo; nos nós ficam as sinapses e pelas ligações correm partículas menores. NEXO está escrito no equador como a parte mais densa da rede. O globo desacelera, para de frente e se desenrola: a faixa do nome fica plana e o resto da esfera se abre e some. Todos os nós pulsam juntos e as letras se preenchem a partir deles.</span>
+          <small>orgânico · 3D · alternativa</small>
+        </button>
+        <button class="concept" type="button" data-c="A" aria-pressed="false">
+          <b>Vista explodida</b>
+          <span>Cada letra chega em três fatias com espessura, como num desenho de montagem: linhas de chamada tracejadas, números de peça e uma grade técnica ao fundo. Cada encaixe solta um risco de luz na junta.</span>
+          <small>mecânico · preciso</small>
+        </button>
+        <button class="concept" type="button" data-c="C" aria-pressed="false">
+          <b>Espectro</b>
+          <span>Uma linha de silêncio vira equalizador. Uma varredura passa e as barras, logo à frente dela, se acomodam no formato exato de cada letra. Liga o nome ao que o robô faz: ouvir.</span>
+          <small>áudio · rítmico</small>
+        </button>
+        <button class="concept" type="button" data-c="D" aria-pressed="false">
+          <b>Traçado de placa</b>
+          <span>Trilhas de circuito a 45° saem das bordas e levam um pulso até cada letra. O contorno se desenha primeiro, o preenchimento entra depois, e as trilhas se apagam.</span>
+          <small>eletrônico · elegante</small>
+        </button>
+      </div>
+
+      <div class="variants">
+        <h2>Ruído vira sinal · variações</h2>
+        <div class="vrow" id="variants">
+          <button class="btn" type="button" data-v="sintonia" aria-pressed="true">Sintonia · escolhida</button>
+          <button class="btn" type="button" data-v="foco" aria-pressed="false">Foco</button>
+          <button class="btn" type="button" data-v="vortice" aria-pressed="false">Vórtice</button>
+          <button class="btn" type="button" data-v="poeira" aria-pressed="false">Poeira</button>
+        </div>
+        <p class="vdesc" id="vdesc"></p>
+        <p class="vcommon">Nas três a tela parte do preto, sem chuvisco, e uma onda fina sai do nome quando ele se fecha. Sintonia, Vórtice e Poeira trazem grãos que voam de pontos espalhados; no Foco, as partículas saem da tela toda e são puxadas cada uma para o seu pixel, com um ponteiro de rádio. Som: o acorde no reflexo (e um clique de vidro na trava do Foco).</p>
+      </div>
+
+      <div class="timeline">
+        <h2>Roteiro comum</h2>
+        <div class="tl-bar" aria-hidden="true">
+          <div class="tl-build" style="flex: 2.8">nome se monta</div>
+          <div class="tl-hold" style="flex: .7">brilho</div>
+          <div class="tl-fold" style="flex: .95">vira linha</div>
+          <div class="tl-eyes" style="flex: 2.4">olhos</div>
+        </div>
+        <dl class="tl-notes">
+          <dt>0 – 2,8 s</dt><dd>O nome se constrói pelo conceito escolhido (no globo são 3,9 s e o resto do roteiro anda junto). Embaixo, quatro pontos acendem com as etapas reais: tela, motion_safety, Wi-Fi, servidor.</dd>
+          <dt>2,8 – 3,5 s</dt><dd>Um reflexo atravessa o nome e um acorde curto toca (ligue o Som).</dd>
+          <dt>3,5 – 4,4 s</dt><dd>O nome se achata numa linha de luz, que se parte em duas e desce até a altura dos olhos.</dd>
+          <dt>4,4 s +</dt><dd>As linhas abrem em cápsulas, piscam e olham para o lado. Daí em diante é o IDLE.</dd>
+          <dt>Wi-Fi lento</dt><dd>Na placa, o nome fica respirando enquanto o servidor não responde, e os olhos só abrem quando a conexão fecha. O mockup supõe uma conexão rápida.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <section class="notes">
+    <div>
+      <h2>Do mockup para a placa</h2>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Conceito</th><th>Ao vivo no ESP32</th><th>Pré-renderizado</th></tr></thead>
+          <tbody>
+            <tr><td>Sinapse · globo</td><td><span class="pill hard">pesado</span> ~400 nós projetados em 3D e ~1.000 ligações por quadro</td><td><span class="pill ok">ok</span> o globo ocupa ~150 px no centro e o resto é preto; 3,9 s de montagem</td></tr>
+            <tr><td>Vista explodida</td><td><span class="pill mid">médio</span> fatias com escala e rotação custam no LVGL</td><td><span class="pill ok">ok</span></td></tr>
+            <tr><td>Ruído vira sinal</td><td><span class="pill hard">pesado</span> milhares de grãos em movimento</td><td><span class="pill ok">ok</span> sem chuvisco os quadros são quase todos pretos e comprimem bem</td></tr>
+            <tr><td>Espectro</td><td><span class="pill ok">leve</span> retângulos e um recorte, só na faixa do meio</td><td><span class="pill ok">ok</span></td></tr>
+            <tr><td>Traçado de placa</td><td><span class="pill ok">leve</span> linhas e contornos vetoriais gerados no PC</td><td><span class="pill ok">ok</span></td></tr>
+            <tr><td>Linha → olhos</td><td><span class="pill ok">leve</span> são as cápsulas do avatar</td><td>não precisa</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Hoje a tela cheia leva uns 31 ms só no SPI a 40 MHz, por isso a face roda a ~15 fps. O nome ocupa uma faixa de ~80 linhas, e redesenhar só essa faixa leva perto de 8 ms, o que dá folga para 25–30 fps. Um caminho que serve para qualquer conceito: renderizar os quadros da faixa no PC, guardar na flash (são 32 MB) com paleta curta e RLE, tocar com um player pequeno e passar para o avatar ao vivo na hora da linha virar olhos. Os tamanhos são estimativas e precisam ser medidos.</p>
+    </div>
+    <div>
+      <h2>Outras ideias para um boot premium</h2>
+      <ul class="ideas">
+        <li><b>Acorde de partida</b> no alto-falante da base, no mesmo quadro do reflexo. Um som curto e sempre igual vira assinatura.</li>
+        <li><b>LEDs acompanham:</b> apagados durante a montagem, um pulso único no encaixe final e depois a cor do humor.</li>
+        <li><b>Espreguiçar:</b> quando os olhos abrem, a cabeça sobe alguns graus e volta. Só depois de o motion_safety estar com heartbeat ok.</li>
+        <li><b>Hora do dia:</b> de madrugada a versão é lenta, mais escura e termina num bocejo; no primeiro boot após uma atualização, a versão nova aparece embaixo do nome.</li>
+        <li><b>Volta de falha:</b> depois de um reset por pânico ou brownout, pula a animação e vai direto aos olhos, com a causa no banner.</li>
+        <li><b>Toque pula:</b> encostar no sensor durante o boot avança direto para os olhos.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const W = 240, H = 296;
+  // The globe needs a longer build; everything after it shifts with BUILD.
+  let BUILD = 2.8, FIN = 3.5, END = 6.9, LOOP = 7.6;
+  function setTimeline(c) {
+    BUILD = c === 'E' ? 3.9 : 2.8; FIN = BUILD + .7; END = FIN + 3.4; LOOP = END + .7;
+    const sc = document.getElementById('scrub'); if (sc) sc.max = LOOP;
+  }
+  const ICE = '#bfefff', ICE2 = '#7fd8f5';
+  const NAME = 'NEXO', NAME_CY = 126;
+  const EYE = { w: 38, h: 72, dx: 44, y: 146 };
+
+  const cv = document.getElementById('screen');
+  const ctx = cv.getContext('2d');
+  const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+  const tctx = tmp.getContext('2d');
+
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const prog = (t, a, d) => clamp01((t - a) / d);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const ease = {
+    inOutCubic: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+    outCubic: x => 1 - Math.pow(1 - x, 3),
+    inCubic: x => x * x * x,
+    inOutQuart: x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2,
+    inBack: x => 2.2 * x * x * x - 1.2 * x * x,
+    outBack: x => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+  };
+  function rng(seed) {
+    return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function hash(a, b) { let h = Math.imul(a * 374761393 + b * 668265263, 1274126177); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; }
+
+  // ---------- glyph ----------
+  let G;
+  function buildGlyph() {
+    const fam = '"Unbounded","Arial Black","Helvetica Neue",sans-serif';
+    const mc = document.createElement('canvas').getContext('2d');
+    const track = 4; let size = 46;
+    const wAt = s => { mc.font = `700 ${s}px ${fam}`; let w = 0; for (const c of NAME) w += mc.measureText(c).width; return w + track * (NAME.length - 1); };
+    while (wAt(size) > 190 && size > 12) size -= .5;
+    const font = `700 ${size}px ${fam}`; mc.font = font;
+    let x = (W - wAt(size)) / 2;
+    const base = NAME_CY + size * 0.36;
+    const letters = [];
+    for (const ch of NAME) { const w = mc.measureText(ch).width; letters.push({ ch, x, w }); x += w + track; }
+    const mk = fill => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.font = font; g.textBaseline = 'alphabetic'; g.fillStyle = fill(g);
+      for (const L of letters) g.fillText(L.ch, L.x, base);
+      return c;
+    };
+    const glyph = mk(g => { const gr = g.createLinearGradient(0, NAME_CY - size * .5, 0, NAME_CY + size * .5);
+      gr.addColorStop(0, '#e9f8fd'); gr.addColorStop(1, '#74cdee'); return gr; });
+    const dark = mk(() => '#1b4457');
+    const white = mk(() => '#ffffff');
+    const img = glyph.getContext('2d').getImageData(0, 0, W, H).data;
+    let top = H, bot = 0, left = W, right = 0;
+    const colTop = new Array(W).fill(-1), colBot = new Array(W).fill(-1), pts = [];
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+      if (img[(y * W + xx) * 4 + 3] > 120) {
+        if (y < top) top = y; if (y > bot) bot = y; if (xx < left) left = xx; if (xx > right) right = xx;
+        if (colTop[xx] < 0) colTop[xx] = y; colBot[xx] = y; pts.push([xx, y]);
+      }
+    }
+    for (const L of letters) {
+      let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      for (let y = top; y <= bot; y++) for (let xx = Math.floor(L.x); xx <= Math.ceil(L.x + L.w); xx++) {
+        if (xx < 0 || xx >= W) continue;
+        if (img[(y * W + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      L.b = { x0, x1, y0, y1 }; L.cx = (x0 + x1) / 2;
+    }
+    G = { font, base, letters, glyph, dark, white, top, bot, left, right, cy: (top + bot) / 2, colTop, colBot, pts };
+  }
+
+  function drawName(alpha = 1, sweep = -1, glow = 0) {
+    let src = G.glyph;
+    if (sweep > 0 && sweep < 1) {
+      tctx.globalCompositeOperation = 'source-over'; tctx.clearRect(0, 0, W, H); tctx.drawImage(G.glyph, 0, 0);
+      tctx.globalCompositeOperation = 'source-atop';
+      const x = lerp(G.left - 50, G.right + 50, sweep);
+      const gr = tctx.createLinearGradient(x - 26, G.bot, x + 14, G.top);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      tctx.fillStyle = gr; tctx.fillRect(0, G.top - 4, W, G.bot - G.top + 8);
+      src = tmp;
+    }
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (glow > 0) { ctx.shadowColor = 'rgba(127,216,245,.75)'; ctx.shadowBlur = glow; }
+    ctx.drawImage(src, 0, 0); ctx.restore();
+  }
+
+  // ---------- A: exploded view ----------
+  let pieces = [], piecesZ = [];
+  function initA() {
+    const r = rng(7), S = 3; pieces = [];
+    G.letters.forEach((L, i) => {
+      const b = L.b, h = b.y1 - b.y0 + 1, dir = i % 2 ? 1 : -1;
+      const ax0 = (L.cx - 120) * 0.006, al = Math.hypot(ax0, 1), ax = ax0 / al, ay = dir / al;
+      const base = 40 + (i % 2) * 10 + r() * 6;
+      for (let k = 0; k < S; k++) {
+        const sy = Math.round(b.y0 + h * k / S), ey = Math.round(b.y0 + h * (k + 1) / S);
+        const order = dir < 0 ? (S - 1 - k) : k, mag = base + order * 22;
+        pieces.push({ i, k, order, sx: b.x0, sy, sw: b.x1 - b.x0 + 1, sh: ey - sy,
+          tx: b.x0 + (b.x1 - b.x0 + 1) / 2, ty: (sy + ey) / 2,
+          ox: ax * mag + (r() - .5) * 8, oy: ay * mag, rot: (r() - .5) * 0.6, z: r(),
+          st: 0.55 + i * 0.2 + (2 - order) * 0.08, du: 0.85 });
+      }
+    });
+    piecesZ = [...pieces].sort((a, b) => a.z - b.z);
+  }
+  function drawA(t) {
+    const ga = Math.min(prog(t, 0, .4), 1 - prog(t, 2.0, .6));
+    if (ga > 0) {
+      ctx.fillStyle = `rgba(127,216,245,${ga * .2})`;
+      for (let y = 8; y < H; y += 12) for (let x = 6; x < W; x += 12) ctx.fillRect(x, y, 1, 1);
+      ctx.strokeStyle = `rgba(127,216,245,${ga * .5})`; ctx.lineWidth = 1;
+      const m = 10, l = 8; ctx.beginPath();
+      [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+        ctx.moveTo(x + .5, y + .5 + sy * l); ctx.lineTo(x + .5, y + .5); ctx.lineTo(x + .5 + sx * l, y + .5);
+      });
+      ctx.stroke();
+      ctx.fillStyle = `rgba(127,216,245,${ga * .6})`; ctx.font = '7px "IBM Plex Mono", monospace';
+      ctx.fillText('NB3 · ASSY-01 · VISTA EXPLODIDA', 16, H - 16);
+      ctx.textAlign = 'right'; ctx.fillText('ESC 1:1', W - 16, 22); ctx.textAlign = 'left';
+    }
+    if (t > 2.45) { drawName(1); return; }
+    ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+    for (const p of pieces) {
+      const u = ease.inOutQuart(prog(t, p.st, p.du)), ap = prog(t, 0.1 + p.i * 0.03, 0.35);
+      const la = ap * (1 - u) * 0.55;
+      if (la > 0.01) {
+        ctx.strokeStyle = `rgba(127,216,245,${la})`; ctx.beginPath();
+        ctx.moveTo(p.tx + p.ox * (1 - u), p.ty + p.oy * (1 - u)); ctx.lineTo(p.tx, p.ty); ctx.stroke();
+        ctx.fillStyle = `rgba(127,216,245,${la})`; ctx.fillRect(p.tx - 1, p.ty - 1, 2, 2);
+      }
+    }
+    ctx.setLineDash([]);
+    ctx.font = '7px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+    G.letters.forEach((L, i) => {
+      const far = pieces.find(p => p.i === i && p.order === 2);
+      const u = ease.inOutQuart(prog(t, far.st, far.du)), a = prog(t, 0.2 + i * 0.03, .3) * (1 - prog(t, far.st, .3));
+      if (a > 0.01) {
+        const dir = i % 2 ? 1 : -1;
+        ctx.fillStyle = `rgba(127,216,245,${a * .8})`;
+        ctx.fillText(String(i + 1).padStart(2, '0'), far.tx + far.ox * (1 - u), far.ty + far.oy * (1 - u) + dir * 12 + (dir > 0 ? 4 : 0));
+      }
+    });
+    ctx.textAlign = 'left';
+    for (const p of piecesZ) {
+      const u = ease.inOutQuart(prog(t, p.st, p.du)), ap = prog(t, 0.1 + p.i * 0.03, 0.35);
+      if (ap <= 0) continue;
+      const cx = p.tx + p.ox * (1 - u), cy = p.ty + p.oy * (1 - u);
+      const sc = 1 + (1 - u) * 0.18 * (0.5 + p.z), rot = p.rot * (1 - u), th = (1 - u) * 3.5;
+      ctx.save(); ctx.globalAlpha = ap; ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
+      for (let d = th; d > 0.3; d -= 0.8) ctx.drawImage(G.dark, p.sx, p.sy, p.sw, p.sh, -p.sw / 2 + d, -p.sh / 2 + d * .8, p.sw, p.sh);
+      ctx.drawImage(G.glyph, p.sx, p.sy, p.sw, p.sh, -p.sw / 2, -p.sh / 2, p.sw, p.sh);
+      ctx.restore();
+      const fl = prog(t, p.st + p.du - 0.03, 0.25);
+      if (fl > 0 && fl < 1) {
+        ctx.fillStyle = `rgba(255,255,255,${(1 - fl) * .95})`;
+        const w = p.sw + 6 * (1 - fl);
+        ctx.fillRect(p.tx - w / 2, p.sy - .5, w, 1);
+      }
+    }
+  }
+
+  // ---------- B: noise becomes signal ----------
+  // Sintonia, Vórtice and Poeira: grains light up from black just before
+  // they fly, fly in, a few stubborn ones shiver before locking, and a ripple
+  // leaves the name when it closes. In Sintonia each grain flies with its
+  // red, green and blue copies apart, and they meet as it lands.
+  let parts = [], bStyle = 'sintonia', chan = [];
+  function initB() {
+    const r = rng(11), span = Math.max(1, G.right - G.left), cx0 = 120, cy0 = G.cy, TAU = Math.PI * 2;
+    const keep = Math.min(1, 1400 / G.pts.length);
+    parts = G.pts.filter(() => r() < keep).map(([x, y]) => {
+      const sx = r() * W, sy = r() * H, dx = x - sx, dy = y - sy, len = Math.hypot(dx, dy) || 1;
+      const sw = (r() - .5) * 0.9 * len;
+      const a0 = Math.atan2(sy - cy0, sx - cx0), a1 = Math.atan2(y - cy0, x - cx0);
+      const da = (((a1 - a0) % TAU) + TAU) % TAU;
+      return { tx: x, ty: y, sx, sy, cx: (sx + x) / 2 - dy / len * sw, cy: (sy + y) / 2 + dx / len * sw,
+        a0, aEnd: a0 + da + TAU * (1 + Math.floor(r() * 2)),
+        r0: Math.hypot(sx - cx0, sy - cy0), r1: Math.hypot(x - cx0, y - cy0),
+        xo: (x - G.left) / span, jr: r(), ph: r() * 6.28, stub: r() < .06 };
+    });
+    // R, G and B copies of the name; added together they rebuild it exactly.
+    chan = [[255, 0, 0], [0, 255, 0], [0, 0, 255]].map(([R, Gc, Bc]) => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.drawImage(G.glyph, 0, 0);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${R},${Gc},${Bc})`; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(G.glyph, 0, 0);
+      return c;
+    });
+  }
+  function timB(p) {
+    if (bStyle === 'vortice') return [0.5 + p.jr * .5, 1.1];
+    if (bStyle === 'poeira') return [0.45 + p.jr * .6, 1.15];
+    return [0.5 + p.xo * .45 + p.jr * .25, .75 + p.jr * .3];
+  }
+  function posB(p, u, t) {
+    if (bStyle === 'vortice') {
+      const e = ease.inOutCubic(u), a = lerp(p.a0, p.aEnd, ease.outCubic(u)), rad = lerp(p.r0, p.r1, e);
+      const sq = 1 - .45 * Math.sin(Math.PI * e);
+      return [120 + Math.cos(a) * rad, G.cy + Math.sin(a) * rad * sq];
+    }
+    if (bStyle === 'poeira') {
+      const e = ease.outCubic(u), w = 1 - e;
+      return [lerp(p.sx, p.tx, e) + Math.sin(p.sy * .05 + t * 2.1 + p.ph) * 10 * w,
+              lerp(p.sy, p.ty, e) + Math.cos(p.sx * .04 + t * 1.6) * 8 * w];
+    }
+    const e = ease.inOutCubic(u), iu = 1 - e;
+    return [iu * iu * p.sx + 2 * iu * e * p.cx + e * e * p.tx, iu * iu * p.sy + 2 * iu * e * p.cy + e * e * p.ty];
+  }
+  function drawB(t) {
+    if (bStyle === 'foco') { drawSintonia(t); return; }
+    const fillA = prog(t, 1.95, 0.5), chroma = bStyle === 'sintonia';
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // Each grain lights up out of the black only just before it flies, so the
+    // screen never fills up with dots.
+    ctx.fillStyle = '#9aa6ab';
+    for (const p of parts) {
+      const st = timB(p)[0];
+      if (t >= st) continue;
+      ctx.globalAlpha = prog(t, st - .4, .35) * (.45 + .2 * Math.sin(t * 9 + p.ph));
+      ctx.fillRect(p.sx, p.sy, 1, 1);
+    }
+    const passes = chroma ? [[-1, 'rgb(200,0,0)'], [0, 'rgb(0,230,0)'], [1, 'rgb(0,0,255)']] : [[0, ICE]];
+    for (const [k, col] of passes) {
+      ctx.fillStyle = col;
+      for (const p of parts) {
+        const [st, du] = timB(p), raw = (t - st) / du;
+        if (raw <= 0) continue;
+        const u = clamp01(raw);
+        let [x, y] = posB(p, u, t);
+        if (p.stub && raw >= 1) x += Math.sin(t * 55 + p.ph) * 2.2 * (1 - prog(t, 2.15, .4));
+        const co = k * 7 * (1 - u) * (1 - u);
+        if (raw < 1) {
+          const [px, py] = posB(p, clamp01(u - .06), t);
+          ctx.globalAlpha = .3 * (1 - fillA); ctx.fillRect(px + co * 1.3, py, 1, 1);
+          ctx.globalAlpha = .95 * (1 - fillA); ctx.fillRect(x + co, y, 1, 1);
+        } else {
+          ctx.globalAlpha = (.55 + .45 * (1 - prog(t, st + du, .3))) * (1 - fillA * .85);
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    ctx.fillStyle = '#ffffff';
+    for (const p of parts) {
+      const [st, du] = timB(p), ar = prog(t, st + du, .25);
+      if (ar > 0 && ar < 1) { ctx.globalAlpha = (1 - ar) * .45; ctx.fillRect(p.tx - .5, p.ty - .5, 2, 2); }
+    }
+    ctx.restore();
+    if (fillA > 0) {
+      const glow = 6 * fillA * (1 - prog(t, 2.5, .3));
+      if (chroma && fillA < 1) {
+        const co = 3.5 * (1 - ease.outCubic(fillA));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fillA;
+        ctx.shadowColor = 'rgba(127,216,245,.75)'; ctx.shadowBlur = glow;
+        ctx.drawImage(chan[0], -co, 0); ctx.drawImage(chan[1], 0, 0); ctx.drawImage(chan[2], co, 0);
+        ctx.restore();
+      } else drawName(fillA, -1, glow);
+    }
+    drawRipple(prog(t, 2.0, .7));
+  }
+  function drawRipple(rp) {
+    if (rp <= 0 || rp >= 1) return;
+    const rr = 20 + 130 * ease.outCubic(rp);
+    ctx.save(); ctx.strokeStyle = `rgba(127,216,245,${(1 - rp) * .45})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(120, G.cy, rr, rr * .42, 0, 0, 7); ctx.stroke(); ctx.restore();
+  }
+
+  // ---------- B / Sintonia ----------
+  // Every lit pixel of the name is a grain per colour channel. Out of tune,
+  // the three channels are pulled apart and each grain sits on a slowly
+  // turning defocus disc; tuning is a damped spring that overshoots, comes
+  // back and locks. Grains are splatted additively with sub-pixel weights,
+  // so at lock every grain lands on its own pixel and the sum is the name
+  // itself, with no crossfade.
+  const LOCK = 2.2, TUNE0 = 0.35;
+  const HAS_FILTER = typeof ctx.filter === 'string';
+  let SN = null;
+  function initSintonia() {
+    const img = G.glyph.getContext('2d').getImageData(0, 0, W, H).data, r = rng(31), list = [];
+    for (let i = 0; i < W * H; i++) if (img[i * 4 + 3] > 0) list.push(i);
+    const n = list.length, cv2 = document.createElement('canvas');
+    cv2.width = W; cv2.height = H;
+    SN = { n, tx: new Int16Array(n), ty: new Int16Array(n), col: new Float32Array(n * 3),
+      rho: new Float32Array(n), th: new Float32Array(n), om: new Float32Array(n),
+      stub: new Uint8Array(n), lead: new Uint8Array(n), sz: new Float32Array(n), sx: new Float32Array(n), sy: new Float32Array(n), ph: new Float32Array(n),
+      acc: new Float32Array(W * H * 3), out: new ImageData(W, H), cv: cv2, cx: cv2.getContext('2d') };
+    list.forEach((i, k) => {
+      const a = img[i * 4 + 3] / 255;
+      SN.tx[k] = i % W; SN.ty[k] = (i / W) | 0;
+      for (let c = 0; c < 3; c++) SN.col[k * 3 + c] = img[i * 4 + c] / 255 * a;
+      // Uniform over a disc (sqrt of a uniform), so the opening cloud covers
+      // most of the screen evenly instead of bunching in the middle.
+      SN.rho[k] = Math.sqrt(r()) * (.75 + .35 * r());
+      SN.th[k] = r() * Math.PI * 2; SN.om[k] = (r() - .5) * 1.6;
+      SN.stub[k] = r() < .05 ? 1 : 0; SN.lead[k] = r() < .14 ? 1 : 0; SN.sz[k] = .6 + .8 * r(); SN.sx[k] = 4 + r() * (W - 8); SN.sy[k] = 4 + r() * (H - 8); SN.ph[k] = r() * 6.28;
+    });
+  }
+  const lockSnap = t => 1 - ease.inOutCubic(prog(t, LOCK - .18, .18));
+  function tuneD(t) {
+    const tau = t - TUNE0;
+    return (tau <= 0 ? 44 : 44 * Math.exp(-2 * tau) * Math.cos(4 * tau)) * lockSnap(t);
+  }
+  // The pull holds off until 0.6 s so the grains sit spread over the whole
+  // screen for a moment, then contracts towards the name.
+  function tuneS(t) {
+    const tau = t - .6;
+    return (tau <= 0 ? 1 : Math.exp(-1.9 * tau)) * lockSnap(t);
+  }
+  function drawSintonia(t) {
+    const s = SN, acc = s.acc; acc.fill(0);
+    const D = tuneD(t), S = tuneS(t), I = ease.outCubic(prog(t, .15, .6));
+    const gain = I * (1 + 2.2 * S), wob = 3 * S, rr = 12 * S, wph = t * 26;
+    // Out of focus only ~14% of grains show, as separate bright molecules;
+    // the rest fade in as focus closes and are all at full weight by the
+    // lock, so the sum is still exactly the name.
+    const follow = Math.pow(1 - S, 2.5);
+    // Visible grains are drawn as round ice particles while out of focus
+    // (their red and blue copies stay as faint pixel fringes) and hand their
+    // weight back to the pixel splat as focus closes (sp -> 0).
+    const sprites = [];
+    const stubA = t > LOCK - .05 ? 1.6 * (1 - prog(t, LOCK, .35)) : 0;
+    // Each channel's grain carries mostly its own colour plus an even share
+    // of the other two (weights per component sum to 1 across channels), so
+    // the split reads as a lens fringe instead of a rainbow.
+    const MIX = .5;
+    if (gain > 0) for (let ch = 0; ch < 3; ch++) {
+      const dx = (ch - 1) * D, dy = ch === 1 ? -.2 * D : 0, ang = ch * 2.094;
+      const w0 = (ch === 0 ? 1 - MIX : 0) + MIX / 3, w1 = (ch === 1 ? 1 - MIX : 0) + MIX / 3, w2 = (ch === 2 ? 1 - MIX : 0) + MIX / 3;
+      for (let k = 0; k < s.n; k++) {
+        const isLead = s.lead[k] === 1, sp = isLead && ch === 1 ? Math.min(1, S * 2.5) : 0;
+        const g2 = gain * (isLead ? 1 + 1.2 * S : follow);
+        let c0 = s.col[k * 3] * w0 * g2, c1 = s.col[k * 3 + 1] * w1 * g2, c2 = s.col[k * 3 + 2] * w2 * g2;
+        if (c0 + c1 + c2 <= 0) continue;
+        const ty = s.ty[k];
+        let x = s.tx[k] + dx, y = ty + dy;
+        // Each grain starts anywhere on the screen and is pulled to its own
+        // pixel as S falls; a small turning defocus disc rides on top.
+        if (S > 0) {
+          const th = s.th[k] + ang + s.om[k] * t, q = s.rho[k] * rr;
+          x += (s.sx[k] - s.tx[k]) * S + Math.cos(th) * q + wob * Math.sin(ty * .5 + wph);
+          y += (s.sy[k] - ty) * S + Math.sin(th) * q * .9;
+        }
+        if (stubA > 0 && s.stub[k]) x += Math.sin(t * 55 + s.ph[k]) * stubA;
+        if (sp > 0) { sprites.push(x, y, c0 * sp, c1 * sp, c2 * sp, s.sz[k]); const ws = 1 - sp; c0 *= ws; c1 *= ws; c2 *= ws; }
+        const fx = Math.floor(x), fy = Math.floor(y);
+        if (fx < 0 || fy < 0 || fx >= W - 1 || fy >= H - 1) continue;
+        const ax = x - fx, ay = y - fy, i0 = (fy * W + fx) * 3, i1 = i0 + W * 3;
+        const a00 = (1 - ax) * (1 - ay), a10 = ax * (1 - ay), a01 = (1 - ax) * ay, a11 = ax * ay;
+        acc[i0] += c0 * a00; acc[i0 + 1] += c1 * a00; acc[i0 + 2] += c2 * a00;
+        acc[i0 + 3] += c0 * a10; acc[i0 + 4] += c1 * a10; acc[i0 + 5] += c2 * a10;
+        acc[i1] += c0 * a01; acc[i1 + 1] += c1 * a01; acc[i1 + 2] += c2 * a01;
+        acc[i1 + 3] += c0 * a11; acc[i1 + 4] += c1 * a11; acc[i1 + 5] += c2 * a11;
+      }
+    }
+    const d = s.out.data;
+    for (let i = 0, j = 0; i < W * H; i++, j += 3) {
+      d[i * 4] = acc[j] * 255; d[i * 4 + 1] = acc[j + 1] * 255; d[i * 4 + 2] = acc[j + 2] * 255; d[i * 4 + 3] = 255;
+    }
+    s.cx.putImageData(s.out, 0, 0);
+    const dt = t - LOCK, flash = dt < 0 ? 0 : Math.min(1, dt / .03) * Math.exp(-dt / .14);
+    const bloom = (.45 * S + .25) * (1 - prog(t, LOCK + .1, .5)) * I + flash * .9;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (bloom > .01 && HAS_FILTER) {
+      ctx.filter = `blur(${3 + 3 * flash}px)`; ctx.globalAlpha = bloom; ctx.drawImage(s.cv, 0, 0); ctx.filter = 'none';
+    }
+    ctx.globalAlpha = 1; ctx.drawImage(s.cv, 0, 0);
+    for (let i = 0; i < sprites.length; i += 6) {
+      const m = Math.max(sprites[i + 2], sprites[i + 3], sprites[i + 4]);
+      if (m <= .01) continue;
+      const x = sprites[i], y = sprites[i + 1], core = (.55 + .9 * S) * sprites[i + 5], a = Math.min(1, m * 1.3);
+      ctx.fillStyle = 'rgb(232,247,255)';
+      ctx.globalAlpha = a * .12; ctx.beginPath(); ctx.arc(x, y, core * 2.4, 0, 7); ctx.fill();
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, core, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (flash > .01) { ctx.globalAlpha = flash * .55; ctx.drawImage(G.white, 0, 0); }
+    ctx.restore();
+    drawDial(t, D, flash);
+    drawRipple(prog(t, LOCK, .7));
+  }
+  // A hairline radio scale under the name; the needle follows the same
+  // spring as the colour channels, so the eye reads the tuning twice.
+  function drawDial(t, D, flash) {
+    const a = Math.min(prog(t, .05, .4), 1 - prog(t, LOCK + .15, .4));
+    if (a <= 0) return;
+    const y = Math.round(G.bot + 24) + .5, hx = 80 * ease.outCubic(prog(t, .05, .45));
+    ctx.save(); ctx.strokeStyle = `rgba(127,216,245,${.24 * a})`; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(120 - hx, y); ctx.lineTo(120 + hx, y);
+    for (let x = 40; x <= 200; x += 8) {
+      if (Math.abs(x - 120) > hx) continue;
+      ctx.moveTo(x + .5, y); ctx.lineTo(x + .5, y - ((x - 40) % 40 === 0 ? 4 : 2));
+    }
+    ctx.stroke();
+    const na = a * prog(t, .3, .3);
+    if (na > 0) {
+      const nx = 120 - D * 1.4;
+      ctx.shadowColor = ICE2; ctx.shadowBlur = 4 + 8 * flash;
+      ctx.fillStyle = `rgba(230,248,255,${na})`; ctx.fillRect(nx - .5, y - 7, 1, 10);
+    }
+    ctx.restore();
+  }
+
+  // ---------- C: spectrum ----------
+  function drawC(t) {
+    const cy = G.cy, lineIn = ease.outCubic(prog(t, 0.05, 0.35)), env = ease.inOutCubic(prog(t, 0.35, 0.6));
+    const lock = lerp(G.left - 14, G.right + 14, ease.inOutCubic(prog(t, 1.05, 1.15)));
+    if (lock > G.left) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, lock, H); ctx.clip(); drawName(1); ctx.restore(); }
+    if (t >= 2.25) return;
+    const hw = W / 2 * lineIn, fr = Math.floor(t * 18);
+    for (let x = 1; x < W; x += 3) {
+      if (x < lock || Math.abs(x + 1 - 120) > hw) continue;
+      const n1 = Math.sin(x * 0.083 + t * 8.1), n2 = Math.sin(x * 0.027 - t * 4.7), n3 = hash(x, fr);
+      const cw = .35 + .65 * Math.exp(-(((x - 120) / 80) ** 2));
+      const h = 2 + env * (6 + 40 * Math.abs(n1 * n2) * (.55 + .45 * n3)) * cw;
+      let y0 = cy - h / 2, y1 = cy + h / 2;
+      const q = t > 1.0 ? clamp01(1 - (x - lock) / 34) : 0;
+      if (q > 0) {
+        const ct = G.colTop[x], cb = G.colBot[x], qq = ease.inCubic(q);
+        y0 = lerp(y0, ct < 0 ? cy : ct, qq); y1 = lerp(y1, ct < 0 ? cy : cb + 1, qq);
+      }
+      const hh = Math.max(1, y1 - y0);
+      ctx.fillStyle = hh > 22 ? ICE : ICE2;
+      ctx.globalAlpha = .4 + .6 * Math.min(1, hh / 30);
+      ctx.fillRect(x, y0, 2, hh);
+      ctx.globalAlpha = .12; ctx.fillRect(x, cy + 30 + (cy - y0) * .2, 2, hh * .25);
+    }
+    ctx.globalAlpha = 1;
+    if (t > 1.0) {
+      const sa = Math.min(prog(t, 1.0, .15), 1 - prog(t, 2.05, .15));
+      const gr = ctx.createLinearGradient(lock - 16, 0, lock + 1, 0);
+      gr.addColorStop(0, 'rgba(127,216,245,0)'); gr.addColorStop(1, `rgba(127,216,245,${.35 * sa})`);
+      ctx.fillStyle = gr; ctx.fillRect(lock - 16, cy - 34, 17, 68);
+      const gv = ctx.createLinearGradient(0, cy - 44, 0, cy + 44);
+      gv.addColorStop(0, 'rgba(255,255,255,0)'); gv.addColorStop(.5, `rgba(255,255,255,${sa})`); gv.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gv; ctx.fillRect(lock, cy - 44, 1.5, 88);
+    }
+  }
+
+  // ---------- D: circuit traces ----------
+  let traces = [];
+  function initD() {
+    const r = rng(23);
+    traces = G.letters.map((L, i) => {
+      const fromTop = i % 2 === 0, cx = Math.round(L.cx) + .5;
+      const edgeY = fromTop ? G.top - 4 : G.bot + 5;
+      let dx = Math.round((r() - .5) * 110);
+      if (fromTop) dx = Math.sign(dx) * Math.min(Math.abs(dx), edgeY - 30);
+      const sx = Math.min(W - 8, Math.max(8, cx + dx)) + .5, adx = Math.abs(cx - sx);
+      let pts;
+      if (fromTop) { const y1 = Math.max(8, edgeY - adx - 12 - r() * 40); pts = [[sx, -2], [sx, y1], [cx, y1 + adx], [cx, edgeY]]; }
+      else { const y1 = Math.min(H - 8, edgeY + adx + 12 + r() * 40); pts = [[sx, H + 2], [sx, y1], [cx, y1 - adx], [cx, edgeY]]; }
+      const segs = []; let len = 0;
+      for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); segs.push(l); len += l; }
+      return { pts, segs, len, st: 0.15 + i * 0.16 + r() * 0.1, du: 0.75 };
+    });
+  }
+  function tracePath(tr, d) {
+    ctx.beginPath(); ctx.moveTo(tr.pts[0][0], tr.pts[0][1]);
+    let acc = 0, hx = tr.pts[0][0], hy = tr.pts[0][1];
+    for (let k = 1; k < tr.pts.length; k++) {
+      const l = tr.segs[k - 1], [ax, ay] = tr.pts[k - 1], [bx, by] = tr.pts[k];
+      if (acc + l >= d) { const u = (d - acc) / l; hx = lerp(ax, bx, u); hy = lerp(ay, by, u); ctx.lineTo(hx, hy); break; }
+      ctx.lineTo(bx, by); hx = bx; hy = by; acc += l;
+    }
+    return [hx, hy];
+  }
+  function drawD(t) {
+    const fade = 1 - prog(t, 2.1, 0.6);
+    ctx.lineWidth = 1;
+    traces.forEach(tr => {
+      if (fade <= 0) return;
+      const u = ease.inOutCubic(prog(t, tr.st, tr.du));
+      if (u <= 0) return;
+      ctx.strokeStyle = `rgba(127,216,245,${.5 * fade})`;
+      const [hx, hy] = tracePath(tr, u * tr.len); ctx.stroke();
+      ctx.fillStyle = `rgba(127,216,245,${.6 * fade})`;
+      for (let k = 1; k < tr.pts.length - 1; k++) {
+        const reached = tr.segs.slice(0, k).reduce((a, b) => a + b, 0) <= u * tr.len;
+        if (reached) { ctx.beginPath(); ctx.arc(tr.pts[k][0], tr.pts[k][1], 1.3, 0, 7); ctx.fill(); }
+      }
+      if (u < 1) {
+        ctx.save(); ctx.shadowColor = ICE2; ctx.shadowBlur = 8; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(hx, hy, 1.6, 0, 7); ctx.fill(); ctx.restore();
+      } else {
+        const e = tr.pts[tr.pts.length - 1];
+        ctx.strokeStyle = `rgba(191,239,255,${.8 * fade})`; ctx.beginPath(); ctx.arc(e[0], e[1], 2.2, 0, 7); ctx.stroke();
+      }
+    });
+    G.letters.forEach((L, i) => {
+      const tr = traces[i];
+      const o = prog(t, tr.st + tr.du, 0.75), f = prog(t, 1.75 + i * .06, .45);
+      if (o > 0 && f < 1) {
+        ctx.save(); ctx.font = G.font; ctx.lineWidth = 1; ctx.strokeStyle = `rgba(191,239,255,${1 - f})`;
+        ctx.setLineDash([o * 420, 900]); ctx.strokeText(L.ch, L.x, G.base); ctx.restore();
+      }
+      if (f > 0) {
+        ctx.save(); ctx.globalAlpha = f;
+        ctx.drawImage(G.glyph, L.b.x0 - 1, G.top - 2, L.b.x1 - L.b.x0 + 3, G.bot - G.top + 5, L.b.x0 - 1, G.top - 2, L.b.x1 - L.b.x0 + 3, G.bot - G.top + 5);
+        ctx.restore();
+      }
+    });
+  }
+
+  // ---------- E: Sinapse (globo) ----------
+  // Every node lives in flat arc-length coordinates (a, b) around the name's
+  // centre. Letter nodes are dart-thrown inside the glyphs; the rest of a
+  // sphere is filled with sparser ambient nodes. embed() wraps (a, b) onto a
+  // sphere of curvature k, spun and tilted, with perspective; driving k to
+  // 0 unrolls the globe and the letter band lands exactly on the flat name,
+  // while the back of the sphere opens outward and fades. NEXO is written
+  // around the equator as the densest part of the network, so it can be read
+  // on the spinning globe before it unrolls.
+  const GR = 74, E_TM = 2.1, E_UNROLL = .9, SYNC = 3.1, FOV = 300;
+  let NW = null;
+  // Slow while the camera is close (anything faster smears across the
+  // screen at 6x), fastest mid pull-back, settled when the unroll starts.
+  const rotAt = t => Math.PI * 1.2 * (1 - ease.inOutCubic(prog(t, 0, E_TM)));
+  const tiltAt = t => .38 * (1 - ease.inOutCubic(prog(t, E_TM - .6, .6)));
+  const kapAt = t => (1 / GR) * (1 - ease.inOutCubic(prog(t, E_TM, E_UNROLL)));
+  // Camera dolly: it holds 45 px from the front of the globe (front scale
+  // ~6.7x, strong perspective) while the first nodes fire, and pulls back to FOV, where the front plane is
+  // 1:1, just as the spin settles and the unroll begins.
+  const camAt = t => lerp(45, FOV, ease.inOutCubic(prog(t, .3, E_TM - .3)));
+  function embed(a, b, t) {
+    const k = kapAt(t);
+    let X, Y, Z, d;
+    if (k < 1e-6) { X = a; Y = b; Z = 0; d = 1; }
+    else {
+      const R = 1 / k, phi = a * k + rotAt(t), lam = b * k, tl = tiltAt(t), cl = Math.cos(lam);
+      const x = Math.sin(phi) * cl, y = Math.sin(lam), z = Math.cos(phi) * cl;
+      const y2 = y * Math.cos(tl) - z * Math.sin(tl), z2 = y * Math.sin(tl) + z * Math.cos(tl);
+      X = x * R; Y = y2 * R; Z = z2 * R - R; d = z2;
+    }
+    const s = FOV / (camAt(t) - Z);
+    return [120 + X * s, G.cy + Y * s, d, s];
+  }
+  function initE() {
+    const r = rng(41), img = G.glyph.getContext('2d').getImageData(0, 0, W, H).data;
+    const inside = (x, y) => { x |= 0; y |= 0; return x >= 0 && y >= 0 && x < W && y < H && img[(y * W + x) * 4 + 3] > 140; };
+    const cand = G.pts.slice();
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const nodes = [], MIN = 5.2;
+    for (const [x, y] of cand) {
+      if (!inside(x, y)) continue;
+      if (nodes.every(n => (n.x - x) ** 2 + (n.y - y) ** 2 >= MIN * MIN)) nodes.push({ x: x + .5, y: y + .5, amb: false, ph: r() * 6.28 });
+    }
+    const NG = nodes.length;
+    nodes.forEach(n => { n.a = n.x - 120; n.b = n.y - G.cy; });
+    // Ambient nodes: a Fibonacci sphere, minus the equatorial band the name occupies.
+    const NF = 300, gold = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < NF; i++) {
+      const y = 1 - (i + .5) / NF * 2, rad = Math.sqrt(1 - y * y), th = gold * i;
+      const phi = Math.atan2(Math.sin(th) * rad, Math.cos(th) * rad), lam = Math.asin(y);
+      const a = phi * GR + (r() - .5) * 9, b = lam * GR + (r() - .5) * 9;
+      if (Math.abs(a) < G.right - 120 + 8 && Math.abs(b) < (G.bot - G.top) / 2 + 8) continue;
+      nodes.push({ a, b, amb: true, ph: r() * 6.28 });
+    }
+    // Unit-sphere positions for distances and neighbourhoods.
+    const P = nodes.map(n => { const phi = n.a / GR, lam = n.b / GR; return [Math.sin(phi) * Math.cos(lam), Math.sin(lam), Math.cos(phi) * Math.cos(lam)]; });
+    const chord = (i, j) => Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]) * GR;
+    const edges = [], seen = new Set();
+    const addE = (a, b, kind) => {
+      const key = a < b ? a + '_' + b : b + '_' + a;
+      if (seen.has(key) || Math.abs(nodes[a].a - nodes[b].a) > Math.PI * GR) return;
+      seen.add(key); edges.push({ a, b, kind, l: chord(a, b) });
+    };
+    // Letters: spanning tree (bridges between letters) plus short in-stroke links.
+    const inT = new Uint8Array(NG), best = new Float64Array(NG).fill(1e9), par = new Int32Array(NG).fill(-1);
+    best[0] = 0;
+    for (let it = 0; it < NG; it++) {
+      let u = -1, bv = 1e18;
+      for (let i = 0; i < NG; i++) if (!inT[i] && best[i] < bv) { bv = best[i]; u = i; }
+      inT[u] = 1; if (par[u] >= 0) addE(u, par[u], 'tree');
+      for (let i = 0; i < NG; i++) if (!inT[i]) {
+        const d = Math.hypot(nodes[i].x - nodes[u].x, nodes[i].y - nodes[u].y);
+        if (d < best[i]) { best[i] = d; par[i] = u; }
+      }
+    }
+    for (let i = 0; i < NG; i++) {
+      const near = [];
+      for (let j = 0; j < NG; j++) if (j !== i) { const d = Math.hypot(nodes[j].x - nodes[i].x, nodes[j].y - nodes[i].y); if (d < 11) near.push([d, j]); }
+      near.sort((p, q) => p[0] - q[0]);
+      let c = 0;
+      for (const [, j] of near) {
+        if (c >= 3) break;
+        if (inside((nodes[i].x + nodes[j].x) / 2, (nodes[i].y + nodes[j].y) / 2)) { addE(i, j, 'mesh'); c++; }
+      }
+    }
+    // Ambient: three nearest on the sphere, letters included, so the globe is one network.
+    for (let i = NG; i < nodes.length; i++) {
+      const near = [];
+      for (let j = 0; j < nodes.length; j++) if (j !== i) { const d = chord(i, j); if (d < 24) near.push([d, j]); }
+      near.sort((p, q) => p[0] - q[0]);
+      near.slice(0, 3).forEach(([, j]) => addE(i, j, 'amb'));
+    }
+    const adj = Array.from({ length: nodes.length }, () => []);
+    for (const e of edges) { adj[e.a].push([e.b, e.l]); adj[e.b].push([e.a, e.l]); }
+    // The seed is whichever node faces the viewer when it fires.
+    // With the camera this close, only a node that projects near the screen
+    // centre at firing time is visible, so pick the seed in screen space.
+    const FIRE = .3;
+    let seed = 0, sb = Infinity;
+    nodes.forEach((n, i) => {
+      const [x, y, d] = embed(n.a, n.b, FIRE);
+      const dd = d > 0 ? Math.hypot(x - 120, y - G.cy) : Infinity;
+      if (dd < sb) { sb = dd; seed = i; }
+    });
+    const dist = new Float64Array(nodes.length).fill(Infinity), done = new Uint8Array(nodes.length);
+    dist[seed] = 0;
+    for (let it = 0; it < nodes.length; it++) {
+      let u = -1, bv = Infinity;
+      for (let i = 0; i < nodes.length; i++) if (!done[i] && dist[i] < bv) { bv = dist[i]; u = i; }
+      if (u < 0) break; done[u] = 1;
+      for (const [v, w] of adj[u]) if (dist[u] + w < dist[v]) dist[v] = dist[u] + w;
+    }
+    let maxD = 0; for (const d of dist) if (isFinite(d)) maxD = Math.max(maxD, d);
+    const v = Math.max(1, maxD) / 1.15;
+    nodes.forEach((n, i) => { n.act = FIRE + (isFinite(dist[i]) ? dist[i] : maxD) / v; });
+    for (const e of edges) {
+      e.from = nodes[e.a].act <= nodes[e.b].act ? e.a : e.b; e.to = e.from === e.a ? e.b : e.a;
+      e.st = nodes[e.from].act; e.du = e.l / v;
+    }
+    NW = { nodes, edges, NG, seed };
+  }
+  function syncPulse(t) { const d = t - SYNC; return d < 0 ? 0 : Math.min(1, d / .03) * Math.exp(-d / .13); }
+  const depthLum = d => .16 + .84 * Math.pow((d + 1) / 2, 1.6);
+  function drawE(t) {
+    const { nodes, edges, NG, seed } = NW;
+    const fade = 1 - prog(t, SYNC + .2, .55), sync = syncPulse(t);
+    const ambA = 1 - ease.inCubic(prog(t, E_TM + .05, .6)), globeA = 1 - prog(t, E_TM, .5);
+    // A faint rim so the cloud of points reads as a sphere.
+    if (globeA > 0 && t > .3) {
+      const rr = GR * FOV / (camAt(t) + GR), ga = globeA * prog(t, .3, .8);
+      const gr = ctx.createRadialGradient(120, G.cy, rr * .82, 120, G.cy, rr * 1.08);
+      gr.addColorStop(0, 'rgba(127,216,245,0)'); gr.addColorStop(.75, `rgba(127,216,245,${.1 * ga})`); gr.addColorStop(1, 'rgba(127,216,245,0)');
+      ctx.fillStyle = gr; ctx.fillRect(120 - rr * 1.1, G.cy - rr * 1.1, rr * 2.2, rr * 2.2);
+    }
+    // Letters fill from their nodes after the sync pulse, in firing order.
+    [[2.5, .35], [0, 1]].forEach(([extra, alpha]) => {
+      ctx.save(); ctx.beginPath(); let any = false;
+      for (let i = 0; i < NG; i++) {
+        const n = nodes[i], rr = 7.5 * ease.outCubic(prog(t, SYNC + .05 + (n.act - .45) * .1, .4));
+        if (rr <= 0) continue;
+        any = true; ctx.moveTo(n.x + rr + extra, n.y); ctx.arc(n.x, n.y, rr + extra, 0, 7);
+      }
+      if (any) { ctx.clip(); drawName(alpha); }
+      ctx.restore();
+    });
+    if (fade <= 0) return;
+    const proj = nodes.map(n => embed(n.a, n.b, t));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    const SEG = 6, FLOW = 38;
+    edges.forEach(e => {
+      const p = prog(t, e.st, e.du);
+      if (p <= 0) return;
+      const amb = e.kind === 'amb', A = nodes[e.from], B = nodes[e.to];
+      const kA = amb ? ambA : 1;
+      if (kA <= 0) return;
+      const pa = proj[e.from], pb = proj[e.to], depth = depthLum((pa[2] + pb[2]) / 2);
+      const rest = amb ? .2 : .34, fresh = p >= 1 ? Math.exp(-(t - e.st - e.du) / .35) : 1;
+      ctx.strokeStyle = `rgba(127,216,245,${Math.min(1, (rest + .45 * fresh) * depth * fade * kA * (1 + 1.4 * sync))})`;
+      const zs = Math.min(3, Math.max(1, (pa[3] + pb[3]) / 2));
+      ctx.lineWidth = (amb ? .7 : 1) * zs;
+      ctx.beginPath();
+      let hx = pa[0], hy = pa[1];
+      ctx.moveTo(hx, hy);
+      for (let j = 1; j <= SEG; j++) {
+        const u = p * j / SEG, q = embed(lerp(A.a, B.a, u), lerp(A.b, B.b, u), t);
+        hx = q[0]; hy = q[1]; ctx.lineTo(hx, hy);
+      }
+      ctx.stroke();
+      // Particles are deliberately smaller than the synapses: a 1 px head
+      // while a link grows, then a steady stream of 1 px grains flowing from
+      // the node that fired first towards the other, at sub-pixel positions.
+      if (p < 1) {
+        ctx.fillStyle = `rgba(255,255,255,${.85 * depth * kA})`; ctx.fillRect(hx - zs / 2, hy - zs / 2, zs, zs);
+      } else {
+        const per = amb ? 2 : 1, base = (t - e.st - e.du) * FLOW / Math.max(4, e.l);
+        for (let k = 0; k < per; k++) {
+          const u = (base + k / per) % 1;
+          const q = embed(lerp(A.a, B.a, u), lerp(A.b, B.b, u), t), dl = depthLum(q[2]);
+          const ea = Math.sin(Math.PI * u);
+          const ps = Math.min(2.5, Math.max(1, q[3]));
+          ctx.fillStyle = `rgba(230,248,255,${.55 * ea * dl * fade * kA})`; ctx.fillRect(q[0] - ps / 2, q[1] - ps / 2, ps, ps);
+        }
+      }
+    });
+    nodes.forEach((n, i) => {
+      const kA = n.amb ? ambA : 1;
+      if (kA <= 0) return;
+      const [x, y, d, s] = proj[i], dl = depthLum(d);
+      let core, halo;
+      if (t < n.act) {
+        if (i !== seed) return;
+        const a = prog(t, .08, .25) * (.55 + .45 * Math.sin(t * 14));
+        core = a; halo = 2.5 * a;
+      } else {
+        const fire = Math.exp(-(t - n.act) / .18);
+        core = Math.min(1, (.55 + .45 * fire) * fade * dl * kA + sync);
+        // Letter nodes sit ~5 px apart, so their halo stays tighter or the
+        // letters smear into blobs on the globe.
+        halo = (n.amb ? 2.4 + 2.6 * fire : 1.5 + 2 * fire) * s + 2 * sync;
+      }
+      // A synapse is a round core inside a two-step soft halo, clearly
+      // larger than anything flowing along the links.
+      ctx.fillStyle = `rgba(127,216,245,${.1 * core})`;
+      ctx.beginPath(); ctx.arc(x, y, halo * 1.7, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(127,216,245,${.24 * core})`;
+      ctx.beginPath(); ctx.arc(x, y, halo, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(240,252,255,${core})`;
+      ctx.beginPath(); ctx.arc(x, y, (n.amb ? 1.15 : 1) * Math.max(.6, s), 0, 7); ctx.fill();
+    });
+    ctx.restore();
+    drawRipple(prog(t, SYNC, .7));
+  }
+
+  // ---------- common finale ----------
+  function glowLine(x0, x1, y, a) {
+    ctx.save(); ctx.shadowColor = ICE2; ctx.shadowBlur = 10; ctx.fillStyle = `rgba(240,252,255,${a})`;
+    ctx.fillRect(x0, y - 1.25, Math.max(0, x1 - x0), 2.5); ctx.restore();
+  }
+  function eye(cx, cy, w, h) {
+    const hh = Math.max(2.5, h);
+    ctx.save(); ctx.shadowColor = 'rgba(127,216,245,.6)'; ctx.shadowBlur = 12; ctx.fillStyle = '#f2fbff';
+    ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - hh / 2, w, hh, Math.min(w, hh) / 2); ctx.fill(); ctx.restore();
+  }
+  function drawFinale(ft) {
+    const nh = G.bot - G.top + 1, ncy = G.cy;
+    if (ft < 0.42) {
+      // inBack: the name first stretches ~5% taller, then folds; the small
+      // anticipation is what makes the fold read as intentional.
+      const s = ease.inBack(ft / 0.42), hh = Math.max(1, nh * (1 - s));
+      ctx.save(); ctx.shadowColor = ICE2; ctx.shadowBlur = 6 + 10 * s;
+      ctx.drawImage(G.glyph, 0, G.top, W, nh, 0, ncy - hh / 2, W, hh); ctx.restore();
+      if (s > .5) glowLine(G.left, G.right, ncy, (s - .5) * 2);
+      return;
+    }
+    const Lc = 120 - EYE.dx, Rc = 120 + EYE.dx;
+    if (ft < 0.92) {
+      const u = ease.inOutCubic(prog(ft, 0.42, 0.5)), y = lerp(ncy, EYE.y, u);
+      glowLine(lerp(G.left, Lc - EYE.w / 2, u), lerp(118, Lc + EYE.w / 2, u), y, 1);
+      glowLine(lerp(122, Rc - EYE.w / 2, u), lerp(G.right, Rc + EYE.w / 2, u), y, 1);
+      return;
+    }
+    let h = lerp(2.5, EYE.h, ease.outBack(prog(ft, 0.92, 0.45)));
+    const bk = prog(ft, 2.3, 0.17); if (bk > 0 && bk < 1) h = lerp(h, 2.5, Math.sin(bk * Math.PI));
+    const g = ease.inOutCubic(prog(ft, 1.7, 0.25)) - ease.inOutCubic(prog(ft, 2.7, 0.3));
+    const ex = g * 7, ey = EYE.y - g * 2;
+    const co = concept === 'B' && bStyle === 'foco' ? 5 * (1 - ease.outCubic(prog(ft, .92, .55))) : 0;
+    if (co > .05) { eyeSplit(Lc + ex, ey, EYE.w, h, co); eyeSplit(Rc + ex, ey, EYE.w, h, co); }
+    else { eye(Lc + ex, ey, EYE.w, h); eye(Rc + ex, ey, EYE.w, h); }
+  }
+  // The eye colour split into R, G and B capsules; added together at co = 0
+  // they give exactly the eye colour, so the hand-off to eye() is seamless.
+  function eyeSplit(cx, cy, w, h, co) {
+    const hh = Math.max(2.5, h);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    [[-co, 'rgb(242,0,0)'], [0, 'rgb(0,251,0)'], [co, 'rgb(0,0,255)']].forEach(([o, c], i) => {
+      ctx.shadowColor = i === 1 ? 'rgba(127,216,245,.6)' : 'transparent'; ctx.shadowBlur = i === 1 ? 12 : 0;
+      ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(cx - w / 2 + o, cy - hh / 2, w, hh, Math.min(w, hh) / 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawStatus(t) {
+    const fa = 1 - prog(t, FIN + 1.3, 0.5); if (fa <= 0) return;
+    [0.25, 1.1, BUILD - .5, FIN + 0.9].forEach((s, k) => {
+      const x = 120 + (k - 1.5) * 12, y = 276, lit = prog(t, s, 0.2);
+      ctx.save(); ctx.globalAlpha = fa;
+      ctx.fillStyle = 'rgba(127,216,245,.16)'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill();
+      if (lit > 0) { ctx.globalAlpha = fa * lit; ctx.shadowColor = ICE2; ctx.shadowBlur = 6; ctx.fillStyle = ICE; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
+      ctx.restore();
+    });
+  }
+
+  // ---------- sound ----------
+  let ac = null, soundOn = false;
+  function tone(freqs, dur, gain, gap) {
+    if (!soundOn || !ac) return;
+    const t0 = ac.currentTime + .01;
+    freqs.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), s = t0 + i * gap;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(gain, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + dur);
+      o.connect(g).connect(ac.destination); o.start(s); o.stop(s + dur + .05);
+    });
+  }
+  const CUES = [
+    { at: LOCK, fn: () => { if (concept === 'B' && bStyle === 'foco') tone([2093, 3136], .14, .022, 0); } },
+    { at: () => SYNC, fn: () => { if (concept === 'E') tone([1568, 2349.3], .5, .02, .04); } },
+    { at: () => BUILD + 0.05, fn: () => tone([523.25, 783.99, 1046.5, 1567.98], 1.8, .045, .07) },
+    { at: () => FIN + 0.95, fn: () => tone([880, 1318.5], .35, .035, .09) }
+  ];
+
+  // ---------- loop and UI ----------
+  const DRAW = { A: drawA, B: drawB, C: drawC, D: drawD, E: drawE };
+  let concept = 'B', t = 0, playing = true, speed = 1, loopOn = true, last = performance.now(), ready = false;
+  const $ = id => document.getElementById(id);
+  const scrub = $('scrub'), clock = $('clock'), playBtn = $('play');
+  setTimeline(concept);
+
+  function render(tt) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (tt < BUILD) DRAW[concept](tt);
+    else if (tt < FIN) drawName(1, prog(tt, BUILD + 0.05, 0.6), 8 * prog(tt, BUILD, .3));
+    else if (tt < END + 0.7) drawFinale(tt - FIN);
+    drawStatus(tt);
+  }
+  function setPlaying(p) { playing = p; playBtn.textContent = p ? 'Pausar' : 'Tocar'; }
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (ready) {
+      if (playing) {
+        const prev = t; t += dt * speed;
+        CUES.forEach(c => { const at = typeof c.at === 'function' ? c.at() : c.at; if (prev < at && t >= at) c.fn(); });
+        if (t > LOOP) { if (loopOn) t = 0; else { t = LOOP; setPlaying(false); } }
+        scrub.value = t;
+      }
+      clock.textContent = t.toFixed(2).replace('.', ',') + ' s';
+      render(t);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('.concept').forEach(b => b.addEventListener('click', () => {
+    concept = b.dataset.c; setTimeline(concept);
+    document.querySelectorAll('.concept').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    t = 0; setPlaying(true);
+  }));
+  const VDESC = {
+    sintonia: 'Como sintonizar um rádio: grãos de luz acendem espalhados no escuro e voam com as cores separadas em vermelho, verde e azul, que se juntam no pouso. O nome entra com um último desalinhamento que se fecha, e uma onda fina sai dele.',
+    foco: 'Como sintonizar um rádio, com foco. O nome surge fora de foco e desalinhado em vermelho, verde e azul, com linhas tremendo como sinal sem trava. Um ponteiro corre numa escala fina embaixo, passa do ponto, volta e trava. No clique, cada grão cai no seu pixel, as três cores viram o nome nítido, que dá um pulso de luz e assenta. Os olhos abrem com o mesmo desalinhamento se fechando.',
+    vortice: 'Os grãos giram em espiral em volta do nome, achatados como um disco visto de lado, e se assentam quase todos juntos. É a mais dramática.',
+    poeira: 'Os grãos flutuam devagar, como poeira num raio de luz, e assentam no lugar. É a versão calma, boa para um boot de madrugada.'
+  };
+  function setVariant(v) {
+    bStyle = v; $('vdesc').textContent = VDESC[v];
+    document.querySelectorAll('#variants .btn').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v ? 'true' : 'false'));
+  }
+  document.querySelectorAll('#variants .btn').forEach(b => b.addEventListener('click', () => {
+    setVariant(b.dataset.v); concept = 'B'; setTimeline(concept);
+    document.querySelectorAll('.concept').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === 'B' ? 'true' : 'false'));
+    t = 0; setPlaying(true);
+  }));
+  setVariant('sintonia');
+  // Lets a contact sheet render exact frames without waiting on rAF.
+  window.bootFrame = (c, v, tt) => { if (!ready) return false; concept = c; setTimeline(c); if (v) bStyle = v; render(tt); return true; };
+  playBtn.addEventListener('click',() => { if (!playing && t >= LOOP) t = 0; setPlaying(!playing); });
+  $('replay').addEventListener('click', () => { t = 0; setPlaying(true); });
+  $('slow').addEventListener('click', e => { speed = speed === 1 ? .25 : 1; e.currentTarget.setAttribute('aria-pressed', speed !== 1); });
+  $('loop').addEventListener('click', e => { loopOn = !loopOn; e.currentTarget.setAttribute('aria-pressed', loopOn); });
+  $('sound').addEventListener('click', e => {
+    soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn);
+    if (soundOn && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { soundOn = false; } }
+    if (ac && ac.state === 'suspended') ac.resume();
+  });
+  scrub.addEventListener('input', () => { t = +scrub.value; setPlaying(false); });
+
+  (async () => {
+    try { await Promise.race([document.fonts.load('700 30px "Unbounded"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    buildGlyph(); initA(); initB(); initSintonia(); initD(); initE();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { t = BUILD + 0.5; setPlaying(false); }
+    ready = true;
+  })();
+  requestAnimationFrame(frame);
+})();
+</script>

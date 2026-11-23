@@ -878,6 +878,13 @@ trilho lógico) e ids conhecidos.
 
 ## Pendências transversais
 
+- [ ] **Tela de boot (D-037):** mockup aprovado em 23/11 (Sintonia). Falta:
+  núcleo C17 `nb_boot_seq` (etapas → quadro, prazos, nome respirando enquanto o
+  servidor não responde, pular por toque e após reset por falha) com host-test;
+  gerador dos quadros no PC (`tools/`) e formato na flash (quadros quase todos
+  pretos, sem chuvisco); player; passagem para o avatar pelo árbitro;
+  acorde no alto-falante; luz de fundo só depois do primeiro quadro. Medir na
+  placa fps, tamanho na flash e quanto o boot atrasa.
 - [~] **Busca na web (D-036):** `self.web.search` chama o Tavily direto do robô;
   núcleo `nb_web_search` e leitor tolerante `nb_json_text` com host-tests
   (`test_web_search`, `test_json`), chave em `firmware/.env` (modelo em
