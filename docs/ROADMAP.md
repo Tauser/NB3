@@ -836,6 +836,19 @@ trilho lógico) e ids conhecidos.
     (conector do pescoço, USB-C, microSD, servos, indutores, PTC, QFNs,
     LTR-553) entram como caixa do contorno do corpo com a altura do
     datasheet (`box_models.py`).
+  - cabeça no Altium em 50 x 50 mm (D-038, `hardware/Altium/nexo-cabeca-layout-novo`,
+    27/11): esquemático com liga/desliga MAX16150 e reset 3 s (LMV331 + RC),
+    TVS no +3V3, footprints novos na PcbLib; ECO aplicado; contorno, 2 furos,
+    keep-out da antena e as 114 peças pela planta 7c (12 na face de baixo),
+    polígonos refeitos. DRC de cobre só com uma lasca de máscara GND-GND.
+    Em 28/11: room antiga `nexo-interface-lcd-touch` apagada (e "Generate
+    Rooms" desligado), designadores do mesmo tamanho e ao lado da peça (83
+    visíveis, 31 escondidos onde não cabem; nenhum sob corpo 3D), DRC de
+    silk contra silk zerado; botões com corpo 3D extrudado (sem STEP real).
+    Falta: conferir no datasheet a pinagem do TS-1010-C-A e o
+    estado do P0 do AW9523 após reset (se sair baixo, desliga a placa),
+    trocar o pino do MIC_DOUT do ICS-43434 para tri-state no símbolo (ERC),
+    rotear.
 - [ ] Placa carrier e case com acústica tratada (mic longe do alto-falante e
   do ventilador, vedação do furo do mic).
 - [ ] Decidir AEC: desligado por enquanto (D-024), porque a fala do usuário
