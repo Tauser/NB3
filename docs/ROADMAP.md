@@ -832,7 +832,7 @@ trilho lógico) e ids conhecidos.
     tamanho e furos da cabeça contra a carcaça e a tela, alargar o caminho
     de corrente dos servos (VM a 0,4 mm hoje) com polígonos e revisar o
     posicionamento antes de gerar Gerber. STEP das três placas em
-    `hardware/3d` para a modelagem; peças sem modelo na biblioteca do KiCad
+    `hardware/KiCad/3d` para a modelagem; peças sem modelo na biblioteca do KiCad
     (conector do pescoço, USB-C, microSD, servos, indutores, PTC, QFNs,
     LTR-553) entram como caixa do contorno do corpo com a altura do
     datasheet (`box_models.py`).
@@ -845,10 +845,12 @@ trilho lógico) e ids conhecidos.
     Rooms" desligado), designadores do mesmo tamanho e ao lado da peça (83
     visíveis, 31 escondidos onde não cabem; nenhum sob corpo 3D), DRC de
     silk contra silk zerado; botões com corpo 3D extrudado (sem STEP real).
-    Falta: conferir no datasheet a pinagem do TS-1010-C-A e o
-    estado do P0 do AW9523 após reset (se sair baixo, desliga a placa),
-    trocar o pino do MIC_DOUT do ICS-43434 para tri-state no símbolo (ERC),
-    rotear.
+    Erros corrigidos: silk contra máscara, lasca de máscara e ERC do
+    MIC_DOUT (pino SD do ICS-43434 em Hi-Z no símbolo); ERC sem erros.
+    AW9523B em 0x5A (D-039): P0 nasce Hi-Z, CAM_XCLK_EN/CAM_PWDN/PORT_PWR_EN
+    remanejados para pinos cujo estado de reset bate com os resistores.
+    Falta: conferir no datasheet a pinagem do TS-1010-C-A e o CLR do
+    MAX16150, rotear.
 - [ ] Placa carrier e case com acústica tratada (mic longe do alto-falante e
   do ventilador, vedação do furo do mic).
 - [ ] Decidir AEC: desligado por enquanto (D-024), porque a fala do usuário
