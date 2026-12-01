@@ -1,0 +1,21 @@
+{
+  "id": "prototyping",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.3,
+    "min_via_pad_mm": 0.6,
+    "copper_to_edge_routed_mm": 0.4
+  },
+  "guidance": [
+    "Prototype run: favour reworkability (0603/0805, test points, 0-ohm isolation links, larger pads for hand soldering).",
+    "Keep design_targets of the chosen fab; do not relax them to save area on a prototype.",
+    "Add bring-up aids that may be removed later: current-measurement shunts (DNP), UART header, status LEDs."
+  ]
+}

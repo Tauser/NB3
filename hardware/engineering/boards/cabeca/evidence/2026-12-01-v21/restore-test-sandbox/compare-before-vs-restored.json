@@ -1,0 +1,48 @@
+{
+  "tool": "compare_board_state",
+  "inputs": {
+    "before": "C:\\Users\\Tauser\\AppData\\Local\\Temp\\claude\\0b7f7e79c4770fe8\\e3467d0f-f398-422e-b04d-e371a2ced4a9\\scratchpad\\restore-test\\a.json",
+    "after": "C:\\Users\\Tauser\\AppData\\Local\\Temp\\claude\\0b7f7e79c4770fe8\\e3467d0f-f398-422e-b04d-e371a2ced4a9\\scratchpad\\restore-test\\c-restored.json"
+  },
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "metrics": {
+    "counts_before": {
+      "Board": 1,
+      "BoardOutline": 1,
+      "Comp": 11,
+      "ComponentBody": 10,
+      "Connection": 4,
+      "Net": 9,
+      "Pad": 36,
+      "PolyRegion": 9,
+      "Text": 32,
+      "Track": 169,
+      "Via": 6
+    },
+    "counts_after": {
+      "Board": 1,
+      "BoardOutline": 1,
+      "Comp": 11,
+      "ComponentBody": 10,
+      "Connection": 4,
+      "Net": 9,
+      "Pad": 36,
+      "PolyRegion": 9,
+      "Text": 32,
+      "Track": 169,
+      "Via": 6
+    },
+    "rules_compared": false,
+    "identical": true
+  },
+  "findings": [],
+  "limitations": [
+    "view/board-option record and session ids are ignored",
+    "stackup, net classes and project options are not in the dump",
+    "design rules NOT compared (no rules replies given)"
+  ]
+}

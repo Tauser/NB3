@@ -1,0 +1,20 @@
+{
+  "id": "two-layer-conventional",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.2,
+    "min_space_mm": 0.2,
+    "min_via_drill_mm": 0.3,
+    "min_via_pad_mm": 0.65
+  },
+  "guidance": [
+    "Bottom layer kept as continuous GND as far as possible; route signals on top, short bottom jumps only.",
+    "Stitch GND pours generously; check every fast signal has a return path directly under it.",
+    "Switching regulators and RF are risky on 2 layers - follow the vendor 2-layer reference layout or move to 4 layers."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "mixed-signal",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15
+  },
+  "guidance": [
+    "One continuous GND plane by default; partition by placement (analog region away from digital/switching return paths), not by splitting GND.",
+    "Split AGND/DGND only with an electrical justification and a single defined tie point per the converter datasheet.",
+    "Clocks and switch nodes far from analog inputs, microphones and references."
+  ]
+}

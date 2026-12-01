@@ -798,9 +798,9 @@ trilho lógico) e ids conhecidos.
   270k, chave DMP3013SFV, INA226 nos servos, corte do VM por hardware
   (trava de falha 74LVC1G74, watchdog TPS3828 no EN, PTC). Em 19/11 a
   divisão de periféricos passou para o modelo da StackChan, sem IR e NFC
-  (D-034): cabeça v0.2 (`hardware/placa-cabeca`) com portas A/B/C de 5 V,
+  (D-034): cabeça v0.2 (`hardware/KiCad/placa-cabeca`) com portas A/B/C de 5 V,
   dois microfones, BMI270 + BMM150, LTR-553, RTC PCF8563 e XCLK da câmera
-  por oscilador, pinos na D-033; base v0.3 (`hardware/placa-mae`) com
+  por oscilador, pinos na D-033; base v0.3 (`hardware/KiCad/placa-mae`) com
   CH32V003 no lugar do MCP23017, toque de 3 áreas por AT42QT1070, sem IMU;
   pescoço de 15 vias sem LEDs nem botão (conferido pino a pino entre J15 e
   J1); placa de portas só com o USB-C de carga. ERC das três placas sem
@@ -849,8 +849,134 @@ trilho lógico) e ids conhecidos.
     MIC_DOUT (pino SD do ICS-43434 em Hi-Z no símbolo); ERC sem erros.
     AW9523B em 0x5A (D-039): P0 nasce Hi-Z, CAM_XCLK_EN/CAM_PWDN/PORT_PWR_EN
     remanejados para pinos cujo estado de reset bate com os resistores.
-    Falta: conferir no datasheet a pinagem do TS-1010-C-A e o CLR do
-    MAX16150, rotear.
+    Datasheets conferidos: MAX16150 (pinagem e CLR ativo baixo; R34 do CLR
+    passou para PWR_EN) e TS-1010-C-A (2 terminais, footprint confere;
+    furos dos pinos-guia de 0,41 para 0,75 mm). Falta: apagar o símbolo
+    +3V3 solto ao lado do R34 no esquemático, rotear.
+    Roteamento automático pelo MCP do Altium em 28/11 (D-040), 4 camadas:
+    ~98 % das ligações; +3V3 em polígono na Mid2, GND na Mid1 e no Bottom.
+    BMM150 (WLCSP de 0,4 mm) ligado com via de 0,15/0,25 mm no pad de B2
+    (+3V3, A1 unido a B2 por trilha) e de B4 (SDA); TP7 com pad de 1 mm e
+    deslocado para abrir espaço. USB_DP/USB_DN roteados (até 10 vias).
+    DRC: sem curto nem furo a furo; 8 ligações em aberto (+3V3 de U4.24,
+    R9 e J4.8, GND de U7.6, PWR_OFF_N, CAM_RESET, SPI_MISO em U3.21),
+    3 folgas do SDA/ALS_INT contra o keep-out da antena, 47 lascas de
+    máscara abaixo de 5,1 mil, 6 silk contra máscara, 4 antenas de trilha.
+    Vias em pad pedem preenchimento e tampa na fabricação.
+    Em 30/11: os 29 pads de J1, J8, J9 e J10 estavam sem rede no PCB (o
+    esquemático já estava certo); redes atribuídas pelo esquemático e
+    PcbDoc salvo. As trilhas que já chegavam batiam com as redes. A
+    atribuição em lote (pcb_bind_pad_nets) deixou os pads presos a outro
+    objeto de rede de mesmo nome e o DRC acusou 57 curtos; reatribuídos
+    por obj_modify, polígonos refeitos e os dois MP do J1 costurados ao
+    GND. DRC sem curto; em aberto SPI_SCLK (J4.4), SDA (U7.14) e dois
+    trechos de +3V3 (perto do J9 e do U4), 3 folgas contra o keep-out da
+    antena, C17 a 3,88 mil de uma via e 1 furo a furo perto do J1.13. Proposta de novo arranjo (AW9523
+    ao centro, botões trocados de lado, câmera na coluna direita do
+    módulo com Y9 no IO48 e SD_CS mantido no IO43, Mid2 sem sinal) testada
+    com roteador próprio: 168 vias de sinal contra 282, ainda sem as
+    ligações do J1; não aplicada.
+    Em 30/11, na cópia `nexo-cabeca-layout-novo-v2.PcbDoc` (D-041): arranjo novo
+    e troca de 14 pinos aplicados, roteamento de teste corrigido. Furo a furo
+    39 → 0, folgas 11 → 0, ilhas de GND ligadas, vias cobertas por máscara
+    (lascas 221 → 2). CAM_RESET ligado do J3.19 ao R8 por baixo do módulo e
+    tirado do AW9523 (U4.14 livre). DRC: nenhuma ligação em aberto, folga,
+    curto ou furo; restam 2 lascas de máscara entre pads (C16/R9, C16/C9) e
+    88 de serigrafia. Placa e esquema salvos. Troca de pinos aplicada nos
+    rótulos do ESP no esquema (salvo); as 81 redes batem pino a pino com a v2 (as
+    duas folhas abertas). ERC com o projeto aberto: nenhum erro, 10 avisos
+    (um +3V3 solto ao lado do R34, GND com pinos marcados como I/O e 8 redes
+    sem pino de saída, todas de passivos ou entradas), nada nas redes
+    trocadas. Limpeza: apagados o +3V3 solto e 4 marcas de sem-ERC em pinos
+    do U4 que já estão ligados; na placa nenhuma trilha com ponta aberta, via
+    sem uso ou cobre sem rede. ERC: 9 avisos; DRC sem mudança. Esquema
+    salvo. Serigrafia e máscara na v2: C16 2 mil para a direita (lascas
+    2 → 0), apagada uma abertura de máscara solta de 9×24 mil junto às
+    vias de terra do U3 (vinha da placa original), 35 designadores e os 3
+    rótulos de porta reposicionados, e 11 designadores ocultos por falta de
+    lugar (C13, D5, R6, R13, R19, R34, R40, U17; J8, J9 e J10, que os rótulos
+    das portas já identificam). DRC 90 → 15, todos de linhas dos próprios
+    footprints: 10 entre 6,4 e 9 mil de pad (J1, U12, U14, U2; acima do
+    mínimo de fábrica de 0,15 mm) e 5 sobre pads no canto U17/R34/J8/X1. Nesse
+    canto o R34 entra 0,15 mm no contorno do J8 e o U17 encosta; o J8 não tem
+    modelo 3D, então falta conferir no desenho do conector se o corpo chega
+    ali. Placa salva. Canto do J8 conferido com o corpo real do conector
+    (F.Fab do footprint JST PH S4B-PH-K do KiCad): o corpo não toca em
+    nada, mas o pad 2 do R34 ficava 0,05 mm sob a orelha do pino 4; R34
+    movido 10 mil para a esquerda (folga de 8 mil), trilhas PWR_EN e
+    PWR_OFF_N ajustadas, serigrafia do J8 e do U17 aparada sobre os pads e
+    a marca de pino 1 do U17 trocada por um ponto acima do canto. DRC 15 →
+    10, só os de 6,4 a 9 mil (J1, U12, U14, U2). Regra serigrafia-máscara
+    passada de 10 mil (só pads) para 6 mil = 0,152 mm (todos os objetos),
+    o mínimo de fábrica de 0,15 mm arredondado para cima; o caso mais
+    apertado da placa tem 6,4 mil: DRC 0. Placa salva. Pinos do U3
+    (ESP32-S3-WROOM-1-N16R8) conferidos no datasheet v1.8: flash quad e
+    PSRAM octal em VDD_SPI de 3,3 V (1,8 V só no N16R16VA), então IO47
+    (AMP_DIN) e IO48 (CAM_Y9) trabalham em 3,3 V; IO35/36/37 (pinos 28–30)
+    livres, como a PSRAM octal exige; o VDD_SPI de módulo com PSRAM vem
+    fixado por eFuse e ignora o IO45 (LCD_DC, ligado direto ao J4 sem
+    resistor). Atenção ao IO46 (PORTC_TX): se o aparelho ligado na porta C
+    puxar a linha para cima, o modo de gravação com BOOT apertado não
+    entra. Comparada com a página de capacidades da JLC (4 camadas): trilha
+    e folga de 0,1 mm, máscara, serigrafia-pad, furos metalizados (J8–J10,
+    rasgo do J2) e planos a 0,3 mm da borda passam. A conferir ou corrigir:
+    375 vias de 0,15/0,25 mm são o mínimo da JLC e custam a mais; 120 vias
+    ficam a menos de 0,2 mm (furo até trilha) e os planos internos a
+    0,15 mm do furo, onde a JLC pede 0,2 mm; furos sem metalização de
+    0,4 mm no SW1/SW2 (JLC: mín. 0,5 mm); pad MP do J1 a 0,10 mm e trilha
+    BOOT a 0,17 mm da borda (JLC: 0,2 mm); 6 vias encostadas em pads (R19,
+    R34, C10, C18, U4.21/24) e 5 abertas no pad térmico do U4; pads de
+    0,2 mm do BMM150 (U8) pedem acabamento ENIG; texto de 0,72 mm e linhas
+    de 0,12 mm na serigrafia, abaixo de 1,0 mm e 0,15 mm. Corrigido:
+    furos do SW1/SW2 em 0,5 mm; pads MP do J1 encurtados 5 mil do lado da
+    borda (0,23 mm) e trilha BOOT 2 mil para dentro (0,22 mm); regra
+    `Clearance_Planos_Internos` de 0,15 mm para os planos GND e +3V3
+    internos (furo a 0,2 mm do cobre); vias do R19, R34, C10, C18 e
+    U4.24 movidas de 0,5 a 12 mil, com o furo fora da abertura do pad e
+    10 mil entre furos. DRC 0, placa salva. Ficam: a via do U4.21 (sem lugar livre em
+    30 mil, o furo entra 0,07 mm no pad), as 5 do pad térmico do U4, as
+    vias de 0,15 mm a menos de 0,2 mm de trilhas nas faces externas,
+    ENIG e a serigrafia. Falta também criar o mapa de pinos da cabeça no
+    firmware.
+  - harness de engenharia de hardware em 01/12 (D-042):
+    `.agents/skills/senior-pcb-hardware-engineer` com 32 referências,
+    11 perfis, 16 workflows, checklists DR0–DR6, 31 templates, 13 agentes e
+    scripts testados (43 testes); `AGENTS.md` na raiz e estado em
+    `hardware/engineering/STATE.md`. Rodado só em leitura nas placas do
+    KiCad (cabeça n16r8: 94 peças; placa-mãe: 114 peças, 1074 trilhas,
+    361 vias). Nenhuma placa alterada. Falta: validar uma escrita no Altium
+    pelo harness (Altium estava fechado), primeira auditoria DR5 da cabeça
+    v2 e confirmar as revisões das normas IPC.
+  - skill v2.0 em 01/12 (D-043): integra o eda-agent em vez de duplicá-lo.
+    Entram 4 scripts (`altium_to_neutral`, `check_layout_rules`,
+    `compare_layouts`, `connectivity_snapshot`), o workflow
+    `layout-iteration-loop` e 2 referências (integração e regras de layout).
+    Os testes passaram de 43 para 51 e incluem fixtures com respostas reais do
+    MCP. Escritas validadas ao vivo numa placa descartável: mover peça,
+    trilhas, vias, largura por rede, desroteamento, apagar, checkpoint, tidy e
+    plano em dry-run. Correções medidas: laço do C3 de 9,9 para 4,2 nH e
+    conectividade com hash idêntico. Também foi medida uma regressão: alargar
+    a rede inteira elevou o DRC de 19 para 26, e o estreitamento na entrada do
+    pad baixou para 20. Nenhuma placa real alterada. Falta: testar a
+    restauração de checkpoint e usar o laço na auditoria DR5 da cabeça v2.
+  - auditoria DR5 da cabeça v2 em 01/12 (`AUDIT_ONLY`, perfil `jlcpcb`):
+    relatório em `hardware/engineering/boards/cabeca/audits/2026-12-01-DR5.md`,
+    evidências em `.../evidence/2026-12-01-dr5/`. Resultado **Bloqueado**:
+    R13 colidia com a base do microSD J5 (P1, confirmado no 3D); corrigido
+    no mesmo dia com o R13 na face inferior (DRC 0, conectividade igual). P2: sem nome e
+    revisão na serigrafia, texto de 0,72 mm, 375 vias 0,15/0,25 no limite da
+    JLC, vias abertas no EP do U4, sem fiduciais, 18 peças sem courtyard,
+    regras de DRC nunca aprovadas. Placa intacta (hashes iguais). Falta:
+    decisões de fabricação, correções com autorização e export para a DR6.
+  - skill v2.1 em 01/12 (D-044): segurança das escritas (portão `guard_board`,
+    restore de checkpoint exercitado numa placa descartável e provado por
+    `compare_board_state`), captura única e conferida (`capture_board`),
+    `connectivity_report` com seis verdictos e PW-001…005 pela corrente real.
+    70 testes (eram 51). Na cabeça v2, só leitura (hash do `.PcbDoc` igual):
+    5 de 5 contagens batem, e físico, esquemático×PCB, não roteados, curtos,
+    polígonos e lógico passam. Falta: orçamento de corrente real da cabeça
+    (o PW rodou com correntes de exemplo), confirmar a parede da via com a
+    JLC e QA independente (`hardware-qa-reviewer`) da v2.1.
 - [ ] Placa carrier e case com acústica tratada (mic longe do alto-falante e
   do ventilador, vedação do furo do mic).
 - [ ] Decidir AEC: desligado por enquanto (D-024), porque a fala do usuário

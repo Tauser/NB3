@@ -106,6 +106,12 @@ defaults. Host-tests usam o gcc do MSYS2 (`C:\msys64\ucrt64\bin`).
 - Servos: nenhum teste de movimento sem `motion_safety` ativo; nunca
   desabilitar limites, heartbeat ou FAULT para "testar rápido".
 
+## Placas (PCB)
+
+Trabalho de placa segue `AGENTS.md`: skill `senior-pcb-hardware-engineer`
+(`.agents/skills/`, com stubs em `.claude/`) e estado em
+`hardware/engineering/STATE.md`, lido no início da sessão.
+
 ## Processo
 
 Commits pequenos e frequentes, sem fases burocráticas. Decisão nova entra na

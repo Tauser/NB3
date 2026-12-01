@@ -1,0 +1,21 @@
+{
+  "id": "rf-design",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.3,
+    "min_via_pad_mm": 0.6
+  },
+  "guidance": [
+    "50 ohm grounded coplanar or microstrip computed on the real stackup; matching network at the RF pin.",
+    "Antenna keepout (copper and components, all layers) exactly as the module/antenna vendor specifies.",
+    "Via fences/stitching along RF lines and board edges; no signals under the antenna or RF section.",
+    "Certified modules: stay within the certified layout/antenna conditions; record it."
+  ]
+}

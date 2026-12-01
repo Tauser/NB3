@@ -1,0 +1,4 @@
+Comment,Designator,Footprint,LCSC Part #,Manufacturer,Manufacturer Part Number
+10k,"R1,R2",0603,C25804,Yageo,RC0603FR-0710KL
+100nF,"C1,C2,C3",0603,C14663,Yageo,CC0603KRX7R9BB104
+LDO,U2,SOT-23-5,C5446,Torex,XC6220B331MR

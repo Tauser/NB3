@@ -1,0 +1,3 @@
+698bbee6ef5abc239c1f33d02866d0214ba5cdcfab91336932fff5f0e2e091cc *Altium/nexo-cabeca-layout-novo/nexo-cabeca-layout-novo-v2.PcbDoc
+4283f44d281053e7977ba9de78f0a5c6e8424266ab67fe38c921ab0a90459ee3 *Altium/nexo-cabeca-layout-novo/nexo-cabeca-n16r8.SchDoc
+8718b7627103dda818fd3b0859843471957d8009e336caab1ca471f9d07917c6 *Altium/nexo-cabeca-layout-novo/nexo-cabeca-n16r8.PcbLib

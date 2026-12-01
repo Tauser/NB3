@@ -1,0 +1,10 @@
+{
+ "_doc": "R13 x J5 3D check, read-only. Source: pcb_export_component_model (J5, R13 STEP to scratchpad), VERTEX_POINT parse, obj_query eComponentBodyObject. Board mm = component origin + model local (J5 origin 109.2, 78.8; model exported already rotated; frame checked against the Altium body bounds 103.53-114.93 x 72.85-84.80 mm).",
+ "J5_body": {"bounds_mm": [103.53, 72.85, 114.93, 84.80], "standoff_mm": -0.05, "height_mm": 1.42, "shell_top_z_mm": [1.27, 1.42]},
+ "R13_body": {"bounds_mm": [106.07, 83.22, 106.88, 84.81], "height_mm": 0.45, "pads": {"1 +3V3": [106.48, 83.20], "2 SD_CS": [106.48, 84.85]}},
+ "J5_low_feature_under_R13": {"x_mm": [105.53, 107.83], "y_mm": [84.00, 84.65], "z_mm": [0.0, 0.15], "between_pads": "J5.9 (108.50, 84.54) and J5.10 (104.80, 84.54)"},
+ "overlap_xy_mm": [106.07, 84.00, 106.88, 84.65],
+ "overlap_z_mm": [0.0, 0.15],
+ "verdict": "collision: J5 base feature occupies 0.81 x 0.65 x 0.15 mm of R13 body and lies over R13 pad 2; the shell top (z 1.27) clears the rest of R13",
+ "board_hash_after": "eee16ce056e3c815a6294c48d7a0d9f9a4a7453cb9d0ef3e461684040007c67e"
+}

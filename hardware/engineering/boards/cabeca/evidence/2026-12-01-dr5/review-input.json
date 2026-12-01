@@ -1,0 +1,27 @@
+{
+ "board": "cabeca", "revision": "v2", "date": "2026-12-01",
+ "criteria": [
+  {"domain": "dfm_dfa", "name": "fab limits (track, via, hole, ring)", "score": 3, "status": "verified", "evidence": "INSP pcb_layout_audit + analyze_routing"},
+  {"domain": "dfm_dfa", "name": "Gerber/drill validated", "score": 0, "status": "not_verified", "evidence": "PEND no export"},
+  {"domain": "dfm_dfa", "name": "assembly collisions and courtyards", "score": 1, "status": "verified", "evidence": "INSP R13/J5 overlap, 18 parts no courtyard"},
+  {"domain": "dfm_dfa", "name": "fiducials, paste, via-in-pad", "score": 2, "status": "verified", "evidence": "INSP rows_read pads + vias"},
+  {"domain": "dfm_dfa", "name": "PnP rotations and BOM fields", "score": 0, "status": "not_verified", "evidence": "PEND no CPL/BOM export"},
+  {"domain": "silkscreen_identity", "name": "text size and line width", "score": 2, "status": "verified", "evidence": "INSP texts.json"},
+  {"domain": "silkscreen_identity", "name": "board name and revision", "score": 0, "status": "verified", "evidence": "INSP texts.json"},
+  {"domain": "silkscreen_identity", "name": "connector function and pin 1", "score": 3, "status": "verified", "evidence": "INSP texts.json (pin 1 not checked)"},
+  {"domain": "test_service", "name": "test point coverage", "score": 3, "status": "verified", "evidence": "INSP TP1-TP7"},
+  {"domain": "test_service", "name": "diagnostic map", "score": 0, "status": "not_verified", "evidence": "PEND"},
+  {"domain": "placement_routing", "name": "DRC clean with approved rules", "score": 3, "status": "verified", "evidence": "INSP pcb_run_drc pass_unapproved_rules"},
+  {"domain": "mechanical_thermal", "name": "component heights / MSL", "score": 0, "status": "not_verified", "evidence": "PEND OverallHeight empty"}
+ ],
+ "issues": [
+  {"id": "DR5-01", "severity": "P1", "title": "R13 overlaps J5 courtyard", "open": true},
+  {"id": "DR5-02", "severity": "P2", "title": "no board name/revision on silk", "open": true},
+  {"id": "DR5-03", "severity": "P2", "title": "silk text 0.72 mm < 1.0 mm", "open": true},
+  {"id": "DR5-04", "severity": "P2", "title": "375 vias at JLC minimum", "open": true},
+  {"id": "DR5-05", "severity": "P2", "title": "unfilled vias in U4 EP", "open": true},
+  {"id": "DR5-06", "severity": "P2", "title": "no fiducials", "open": true},
+  {"id": "DR5-07", "severity": "P2", "title": "18 parts without courtyard", "open": true},
+  {"id": "DR5-08", "severity": "P2", "title": "DRC rules unapproved, plane clearance not evaluated", "open": true}
+ ]
+}

@@ -1,0 +1,204 @@
+{
+  "tool": "connectivity_report",
+  "inputs": {
+    "source": "eda-agent-board-text"
+  },
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 25
+  },
+  "metrics": {
+    "checks": {
+      "logical": "passed",
+      "physical": "passed",
+      "sch_pcb": "passed",
+      "unrouted": "passed",
+      "shorts": "passed",
+      "polygons": "passed"
+    },
+    "shorts_by_drc": false
+  },
+  "findings": [
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ11_7 is not on the board",
+      "location": "J11.7",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ11_8 is not on the board",
+      "location": "J11.8",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ2_A8 is not on the board",
+      "location": "J2.A8",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ2_B8 is not on the board",
+      "location": "J2.B8",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ3_24 is not on the board",
+      "location": "J3.24",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ4_3 is not on the board",
+      "location": "J4.3",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetJ5_10 is not on the board",
+      "location": "J5.10",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU10_7 is not on the board",
+      "location": "U10.7",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU3_28 is not on the board",
+      "location": "U3.28",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU3_29 is not on the board",
+      "location": "U3.29",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU3_30 is not on the board",
+      "location": "U3.30",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_14 is not on the board",
+      "location": "U4.14",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_15 is not on the board",
+      "location": "U4.15",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_16 is not on the board",
+      "location": "U4.16",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_17 is not on the board",
+      "location": "U4.17",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_22 is not on the board",
+      "location": "U4.22",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_4 is not on the board",
+      "location": "U4.4",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU4_7 is not on the board",
+      "location": "U4.7",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU7_10 is not on the board",
+      "location": "U7.10",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU7_11 is not on the board",
+      "location": "U7.11",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU7_2 is not on the board",
+      "location": "U7.2",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU7_3 is not on the board",
+      "location": "U7.3",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU7_9 is not on the board",
+      "location": "U7.9",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU8_D2 is not on the board",
+      "location": "U8.D2",
+      "data": {}
+    },
+    {
+      "check": "sch_pcb",
+      "severity": "info",
+      "message": "single-pin net NetU8_D4 is not on the board",
+      "location": "U8.D4",
+      "data": {}
+    }
+  ],
+  "limitations": [
+    "pads are rounded rectangles (octagonal and custom shapes count as rectangles); pour contact is sampled every 0.05 mm",
+    "net ties and intentional multi-net copper show up as shorts and need a documented exception",
+    "geometry says the copper touches, not that the joint carries the current (see check_layout_rules.py)"
+  ]
+}

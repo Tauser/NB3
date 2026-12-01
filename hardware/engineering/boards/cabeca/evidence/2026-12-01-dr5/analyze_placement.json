@@ -1,0 +1,356 @@
+{
+  "tool": "analyze_placement",
+  "inputs": {
+    "source": "eda-agent",
+    "edge_mm": 1.0,
+    "grid_mm": null
+  },
+  "summary": {
+    "error": 0,
+    "warning": 0,
+    "info": 2
+  },
+  "metrics": {
+    "components": 114,
+    "sides": {
+      "top": 84,
+      "bottom": 30
+    },
+    "outline": {
+      "min_x": 66.00000008,
+      "min_y": 66.00000008,
+      "max_x": 115.99999914,
+      "max_y": 115.99999914,
+      "polygon": [
+        [
+          66.00000008,
+          66.00000008
+        ],
+        [
+          115.99999914,
+          66.00000008
+        ],
+        [
+          115.99999914,
+          115.99999914
+        ],
+        [
+          66.00000008,
+          115.99999914
+        ]
+      ]
+    },
+    "orientation_consistency": {
+      "J": {
+        "parts": 9,
+        "dominant_orientation_share": 0.556
+      },
+      "SW": {
+        "parts": 2,
+        "dominant_orientation_share": 1.0
+      },
+      "U": {
+        "parts": 17,
+        "dominant_orientation_share": 0.529
+      },
+      "R": {
+        "parts": 36,
+        "dominant_orientation_share": 0.694
+      },
+      "D": {
+        "parts": 6,
+        "dominant_orientation_share": 0.5
+      },
+      "C": {
+        "parts": 30,
+        "dominant_orientation_share": 0.433
+      },
+      "L": {
+        "parts": 1,
+        "dominant_orientation_share": 1.0
+      },
+      "X": {
+        "parts": 1,
+        "dominant_orientation_share": 1.0
+      },
+      "H": {
+        "parts": 2,
+        "dominant_orientation_share": 1.0
+      },
+      "Y": {
+        "parts": 1,
+        "dominant_orientation_share": 1.0
+      },
+      "TP": {
+        "parts": 7,
+        "dominant_orientation_share": 0.571
+      },
+      "Q": {
+        "parts": 2,
+        "dominant_orientation_share": 0.5
+      }
+    },
+    "hpwl_total_mm": 1894.527,
+    "hpwl_by_net_mm": {
+      "+3V3": 88.59,
+      "SCL": 71.7,
+      "SDA": 70.3,
+      "ESP_EN": 67.32,
+      "I2S_BCLK": 60.516,
+      "MIC_DOUT": 60.431,
+      "PORT_5V": 60.122,
+      "I2S_WS": 57.602,
+      "ALS_INT": 47.932,
+      "PWR_INT": 40.502,
+      "CAM_XCLK_EN": 40.361,
+      "PB1": 39.36,
+      "SD_CS": 39.195,
+      "SPI_MISO": 38.86,
+      "PWR_OFF_N": 38.201,
+      "SPI_SCLK": 37.93,
+      "PB2": 37.078,
+      "SPI_MOSI": 37.0,
+      "BOOT": 36.228,
+      "SERVO_TX": 35.582,
+      "SERVO_RX": 35.556,
+      "VIN_HEAD": 34.49,
+      "PC_TX": 31.453,
+      "PWR_EN": 30.614,
+      "VBUS": 30.355,
+      "PC_RX": 30.185,
+      "CAM_PWDN": 29.144,
+      "CAM_DVDD": 26.649,
+      "USB_DN": 25.125,
+      "VSYS": 25.039,
+      "PORTC_RX": 24.88,
+      "USB_DP": 24.355,
+      "LCD_BL": 24.3,
+      "CAM_RESET": 23.804,
+      "PORT_PWR_EN": 22.626,
+      "CAM_XCLK": 22.6,
+      "CAM_Y9": 22.133,
+      "SD_D1": 21.84,
+      "PORTC_TX": 21.39,
+      "AMP_DIN": 21.061,
+      "SD_D2": 19.07,
+      "CAM_Y8": 17.822,
+      "PORTB_IO1": 17.56,
+      "PORTB_IO2": 16.52,
+      "LCD_CS": 16.225,
+      "CAM_Y7": 15.562,
+      "LCD_RST": 14.637,
+      "IMU_INT1": 14.02,
+      "CAM_AVDD": 13.826,
+      "CAM_PCLK": 13.784
+    },
+    "decoupling_distance": [
+      {
+        "net": "+3V3",
+        "cap_pad": "C19.1",
+        "nearest_ic_pin": "U7.8",
+        "distance_mm": 13.886
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C17.1",
+        "nearest_ic_pin": "U2.10",
+        "distance_mm": 11.305
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C18.1",
+        "nearest_ic_pin": "U2.10",
+        "distance_mm": 10.849
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C100.1",
+        "nearest_ic_pin": "U2.1",
+        "distance_mm": 5.259
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C28.1",
+        "nearest_ic_pin": "U15.5",
+        "distance_mm": 4.938
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C29.1",
+        "nearest_ic_pin": "U16.2",
+        "distance_mm": 4.119
+      },
+      {
+        "net": "NetC31_2",
+        "cap_pad": "C31.2",
+        "nearest_ic_pin": "U18.1",
+        "distance_mm": 3.84
+      },
+      {
+        "net": "CAM_DVDD",
+        "cap_pad": "C12.1",
+        "nearest_ic_pin": "U6.5",
+        "distance_mm": 3.782
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C16.1",
+        "nearest_ic_pin": "U4.21",
+        "distance_mm": 3.762
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C13.1",
+        "nearest_ic_pin": "U6.1",
+        "distance_mm": 3.708
+      },
+      {
+        "net": "VBUS",
+        "cap_pad": "C1.1",
+        "nearest_ic_pin": "U1.5",
+        "distance_mm": 3.689
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C5.1",
+        "nearest_ic_pin": "U2.10",
+        "distance_mm": 3.4
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C31.1",
+        "nearest_ic_pin": "U18.5",
+        "distance_mm": 3.321
+      },
+      {
+        "net": "ESP_EN",
+        "cap_pad": "C8.1",
+        "nearest_ic_pin": "U3.3",
+        "distance_mm": 3.252
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C6.1",
+        "nearest_ic_pin": "U3.2",
+        "distance_mm": 3.249
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C7.1",
+        "nearest_ic_pin": "U3.2",
+        "distance_mm": 3.198
+      },
+      {
+        "net": "CAM_AVDD",
+        "cap_pad": "C14.1",
+        "nearest_ic_pin": "U5.5",
+        "distance_mm": 3.073
+      },
+      {
+        "net": "VINA",
+        "cap_pad": "C2.1",
+        "nearest_ic_pin": "U2.8",
+        "distance_mm": 3.044
+      },
+      {
+        "net": "CAM_DVDD",
+        "cap_pad": "C15.1",
+        "nearest_ic_pin": "U6.5",
+        "distance_mm": 2.737
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C23.1",
+        "nearest_ic_pin": "U9.5",
+        "distance_mm": 2.454
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C4.1",
+        "nearest_ic_pin": "U2.10",
+        "distance_mm": 2.261
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C22.1",
+        "nearest_ic_pin": "U9.8",
+        "distance_mm": 2.207
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C9.1",
+        "nearest_ic_pin": "U4.21",
+        "distance_mm": 2.152
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C20.1",
+        "nearest_ic_pin": "U7.8",
+        "distance_mm": 2.096
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C21.1",
+        "nearest_ic_pin": "U8.E5",
+        "distance_mm": 1.963
+      },
+      {
+        "net": "PORT_5V",
+        "cap_pad": "C27.1",
+        "nearest_ic_pin": "U12.1",
+        "distance_mm": 1.876
+      },
+      {
+        "net": "VIN_HEAD",
+        "cap_pad": "C30.1",
+        "nearest_ic_pin": "U17.3",
+        "distance_mm": 1.779
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C10.1",
+        "nearest_ic_pin": "U5.1",
+        "distance_mm": 1.513
+      },
+      {
+        "net": "VIN_HEAD",
+        "cap_pad": "C3.1",
+        "nearest_ic_pin": "U2.5",
+        "distance_mm": 1.484
+      },
+      {
+        "net": "CAM_AVDD",
+        "cap_pad": "C11.1",
+        "nearest_ic_pin": "U5.5",
+        "distance_mm": 1.44
+      },
+      {
+        "net": "+3V3",
+        "cap_pad": "C24.1",
+        "nearest_ic_pin": "U9.5",
+        "distance_mm": 0.288
+      }
+    ]
+  },
+  "findings": [
+    {
+      "check": "orientation_mixed",
+      "severity": "info",
+      "message": "D: no orientation shared by >=60% of parts (check if justified)",
+      "location": "D",
+      "data": {}
+    },
+    {
+      "check": "orientation_mixed",
+      "severity": "info",
+      "message": "C: no orientation shared by >=60% of parts (check if justified)",
+      "location": "C",
+      "data": {}
+    }
+  ],
+  "limitations": [
+    "uses component origins / pad centres only: courtyard overlap and 3D collisions need the CAD (pcb_check_placement_collision)",
+    "decoupling distance is geometric to the nearest IC pin on the same net; the electrically relevant pin must be confirmed by inspection",
+    "HPWL is a placement-quality proxy, not routed length"
+  ]
+}

@@ -1,0 +1,1454 @@
+{
+  "tool": "check_layout_rules",
+  "inputs": {
+    "source": "eda-agent",
+    "rules": [
+      "_doc",
+      "blocks",
+      "copper_oz",
+      "decoupling",
+      "delta_t_c",
+      "detour",
+      "keepouts",
+      "neck_max_mm",
+      "net_roles",
+      "power_nets",
+      "power_paths",
+      "thermal_pads",
+      "via_pad_gap_mm",
+      "via_rating_a"
+    ]
+  },
+  "summary": {
+    "error": 106,
+    "warning": 6,
+    "info": 3
+  },
+  "metrics": {
+    "components": 114,
+    "pads": 453,
+    "tracks": 1449,
+    "vias": 382,
+    "rules_by_id": {
+      "DC-001": 3,
+      "DC-002": 1,
+      "DT-001": 1,
+      "PW-001": 5,
+      "PW-002": 1,
+      "TP-001": 2,
+      "VG-001": 102
+    }
+  },
+  "findings": [
+    {
+      "check": "PW-001",
+      "severity": "warning",
+      "message": "VIN_HEAD: margin below 20% (1.01 A rating for 1.0 A)",
+      "location": "VIN_HEAD",
+      "data": {
+        "rule": "PW-001",
+        "confidence": "deterministic",
+        "current_a": 1.0,
+        "min_width_mm": 0.305,
+        "required_width_mm": 0.3,
+        "track_rating_a": 1.011,
+        "vias": 0,
+        "via_rating_a": null,
+        "weakest": "track"
+      }
+    },
+    {
+      "check": "PW-001",
+      "severity": "warning",
+      "message": "VSYS: margin below 20% (1.01 A rating for 1.0 A)",
+      "location": "VSYS",
+      "data": {
+        "rule": "PW-001",
+        "confidence": "deterministic",
+        "current_a": 1.0,
+        "min_width_mm": 0.305,
+        "required_width_mm": 0.3,
+        "track_rating_a": 1.011,
+        "vias": 5,
+        "via_rating_a": 2.5,
+        "weakest": "track"
+      }
+    },
+    {
+      "check": "PW-002",
+      "severity": "info",
+      "message": "+3V3: 3 neck(s) <= 1.0 mm into pads at 0.102 mm; check heating at full current",
+      "location": "+3V3",
+      "data": {
+        "rule": "PW-002",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "PW-001",
+      "severity": "error",
+      "message": "+3V3: weakest element track carries 0.46 A < 0.8 A",
+      "location": "+3V3",
+      "data": {
+        "rule": "PW-001",
+        "confidence": "deterministic",
+        "current_a": 0.8,
+        "min_width_mm": 0.102,
+        "required_width_mm": 0.221,
+        "track_rating_a": 0.456,
+        "vias": 68,
+        "via_rating_a": 34.0,
+        "weakest": "track"
+      }
+    },
+    {
+      "check": "PW-001",
+      "severity": "info",
+      "message": "PORT_5V: rated 1.01 A for 0.5 A",
+      "location": "PORT_5V",
+      "data": {
+        "rule": "PW-001",
+        "confidence": "deterministic",
+        "current_a": 0.5,
+        "min_width_mm": 0.305,
+        "required_width_mm": 0.115,
+        "track_rating_a": 1.011,
+        "vias": 7,
+        "via_rating_a": 3.5,
+        "weakest": "track"
+      }
+    },
+    {
+      "check": "PW-001",
+      "severity": "info",
+      "message": "VBUS: rated 1.01 A for 0.5 A",
+      "location": "VBUS",
+      "data": {
+        "rule": "PW-001",
+        "confidence": "deterministic",
+        "current_a": 0.5,
+        "min_width_mm": 0.305,
+        "required_width_mm": 0.115,
+        "track_rating_a": 1.011,
+        "vias": 0,
+        "via_rating_a": null,
+        "weakest": "track"
+      }
+    },
+    {
+      "check": "DC-001",
+      "severity": "error",
+      "message": "C19 is 13.01 mm from U7.8 (+3V3)",
+      "location": "C19",
+      "data": {
+        "rule": "DC-001",
+        "distance_mm": 13.006,
+        "ic_pin": "U7.8",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "DC-001",
+      "severity": "error",
+      "message": "C18 is 10.07 mm from U2.10 (+3V3)",
+      "location": "C18",
+      "data": {
+        "rule": "DC-001",
+        "distance_mm": 10.066,
+        "ic_pin": "U2.10",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "DC-001",
+      "severity": "error",
+      "message": "C17 is 10.47 mm from U2.10 (+3V3)",
+      "location": "C17",
+      "data": {
+        "rule": "DC-001",
+        "distance_mm": 10.469,
+        "ic_pin": "U2.10",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "DC-002",
+      "severity": "warning",
+      "message": "U12 VSYS (U12.5): no decoupling cap within 10 mm",
+      "location": "U12",
+      "data": {
+        "rule": "DC-002",
+        "pins": [
+          "U12.5"
+        ],
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "DT-001",
+      "severity": "warning",
+      "message": "BOOT: routed 136.1 mm vs 39.4 mm minimum (3.5x)",
+      "location": "BOOT",
+      "data": {
+        "rule": "DT-001",
+        "routed_mm": 136.07,
+        "straight_mm": 39.43,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "TP-001",
+      "severity": "warning",
+      "message": "U2.11: 0 via(s) in 4.0 mm2 thermal pad, plan >= 2",
+      "location": "U2.11",
+      "data": {
+        "rule": "TP-001",
+        "vias": 0,
+        "recommended": 2,
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "TP-001",
+      "severity": "warning",
+      "message": "U3.41: 0 via(s) in 0.4 mm2 thermal pad, plan >= 1",
+      "location": "U3.41",
+      "data": {
+        "rule": "TP-001",
+        "vias": 0,
+        "recommended": 1,
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (104.34,99.77) XCLK_OSC is 0.15 mm from pad X1.2 (GND)",
+      "location": "via (104.34,99.77)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "X1.2",
+        "gap_mm": 0.15,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (101.90,98.86) XCLK_OSC is 0.16 mm from pad X1.1 (CAM_XCLK_EN)",
+      "location": "via (101.90,98.86)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "X1.1",
+        "gap_mm": 0.156,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (96.62,71.22) VSYS is 0.19 mm from pad J1.12 (AMP_DIN)",
+      "location": "via (96.62,71.22)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.12",
+        "gap_mm": 0.188,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (75.49,76.50) USB_DN is 0.11 mm from pad J2.A6 (USB_DP)",
+      "location": "via (75.49,76.50)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J2.A6",
+        "gap_mm": 0.114,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.23,92.86) USB_DN is 0.12 mm from pad D6.2 (BOOT)",
+      "location": "via (78.23,92.86)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "D6.2",
+        "gap_mm": 0.119,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (104.04,83.41) SPI_SCLK is 0.11 mm from pad Q2.2 (+3V3)",
+      "location": "via (104.04,83.41)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "Q2.2",
+        "gap_mm": 0.111,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (103.23,87.07) SPI_MISO is 0.12 mm from pad C18.2 (GND)",
+      "location": "via (103.23,87.07)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C18.2",
+        "gap_mm": 0.124,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (103.23,87.07) SPI_MISO is 0.11 mm from pad Q1.3 (LCD_BL_K)",
+      "location": "via (103.23,87.07)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "Q1.3",
+        "gap_mm": 0.108,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.13,95.00) SERVO_TX is 0.13 mm from pad U18.4 (BOOT)",
+      "location": "via (78.13,95.00)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U18.4",
+        "gap_mm": 0.133,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (91.44,69.60) SERVO_RX is 0.12 mm from pad J1.8 (SERVO_TX)",
+      "location": "via (91.44,69.60)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.8",
+        "gap_mm": 0.118,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (106.07,102.51) SD_CS is 0.15 mm from pad R17.1 (CAM_XCLK_EN)",
+      "location": "via (106.07,102.51)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R17.1",
+        "gap_mm": 0.145,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.69,104.44) SD_CS is 0.12 mm from pad U3.36 (CAM_Y5)",
+      "location": "via (100.69,104.44)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.36",
+        "gap_mm": 0.123,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.28,104.85) SDA is 0.11 mm from pad C8.2 (GND)",
+      "location": "via (81.28,104.85)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C8.2",
+        "gap_mm": 0.113,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (98.35,80.16) SDA is 0.12 mm from pad D2.2 (VSYS)",
+      "location": "via (98.35,80.16)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "D2.2",
+        "gap_mm": 0.124,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (94.28,83.82) SDA is 0.19 mm from pad J4.10 (GND)",
+      "location": "via (94.28,83.82)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J4.10",
+        "gap_mm": 0.19,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (77.42,91.54) SDA is 0.19 mm from pad D6.2 (BOOT)",
+      "location": "via (77.42,91.54)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "D6.2",
+        "gap_mm": 0.193,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (79.65,103.33) SDA is 0.15 mm from pad R6.1 (+3V3)",
+      "location": "via (79.65,103.33)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R6.1",
+        "gap_mm": 0.148,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.78,71.32) SDA is 0.11 mm from pad J1.5 (GND)",
+      "location": "via (87.78,71.32)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.5",
+        "gap_mm": 0.112,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (86.87,85.24) SDA is 0.12 mm from pad J11.2 (GND)",
+      "location": "via (86.87,85.24)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J11.2",
+        "gap_mm": 0.117,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (86.87,85.24) SDA is 0.16 mm from pad U4.21 (+3V3)",
+      "location": "via (86.87,85.24)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.21",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.42,70.61) SCL is 0.15 mm from pad J1.8 (SERVO_TX)",
+      "location": "via (90.42,70.61)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.8",
+        "gap_mm": 0.146,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (89.92,84.43) SCL is 0.13 mm from pad C16.1 (+3V3)",
+      "location": "via (89.92,84.43)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C16.1",
+        "gap_mm": 0.13,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.38,78.64) SCL is 0.14 mm from pad C2.1 (VINA)",
+      "location": "via (100.38,78.64)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C2.1",
+        "gap_mm": 0.138,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.38,104.44) SCL is 0.14 mm from pad R6.2 (ESP_EN)",
+      "location": "via (81.38,104.44)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R6.2",
+        "gap_mm": 0.14,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.38,104.44) SCL is 0.11 mm from pad U3.4 (SDA)",
+      "location": "via (81.38,104.44)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.4",
+        "gap_mm": 0.112,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (80.47,90.32) SCL is 0.16 mm from pad R12.1 (+3V3)",
+      "location": "via (80.47,90.32)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R12.1",
+        "gap_mm": 0.163,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.68,81.99) PWR_OFF_N is 0.16 mm from pad R9.1 (+3V3)",
+      "location": "via (87.68,81.99)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R9.1",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (89.20,86.87) PORT_PWR_EN is 0.16 mm from pad C9.2 (GND)",
+      "location": "via (89.20,86.87)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C9.2",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (92.66,75.59) PORT_FLT_N is 0.17 mm from pad L1.2 (BB_L2)",
+      "location": "via (92.66,75.59)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "L1.2",
+        "gap_mm": 0.172,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (93.68,77.62) PORT_FLT_N is 0.10 mm from pad D1.1 (VIN_HEAD)",
+      "location": "via (93.68,77.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "D1.1",
+        "gap_mm": 0.1,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (94.69,81.18) PORT_FLT_N is 0.15 mm from pad D2.1 (VIN_HEAD)",
+      "location": "via (94.69,81.18)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "D2.1",
+        "gap_mm": 0.153,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.99,74.88) PORT_5V is 0.13 mm from pad R28.2 (PC_TX)",
+      "location": "via (87.99,74.88)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R28.2",
+        "gap_mm": 0.129,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (84.12,76.61) PORT_5V is 0.16 mm from pad U13.5 (+3V3)",
+      "location": "via (84.12,76.61)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U13.5",
+        "gap_mm": 0.16,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (84.12,76.61) PORT_5V is 0.17 mm from pad TP1.1 (VSYS)",
+      "location": "via (84.12,76.61)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "TP1.1",
+        "gap_mm": 0.166,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.04,90.22) PORTC_TX is 0.13 mm from pad C15.2 (GND)",
+      "location": "via (85.04,90.22)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C15.2",
+        "gap_mm": 0.132,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.58,79.96) PORTB_IO2 is 0.10 mm from pad TP6.1 (PORT_5V)",
+      "location": "via (87.58,79.96)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "TP6.1",
+        "gap_mm": 0.104,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (80.67,81.08) PC_RX is 0.13 mm from pad C1.2 (GND)",
+      "location": "via (80.67,81.08)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C1.2",
+        "gap_mm": 0.134,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (80.67,81.08) PC_RX is 0.15 mm from pad J11.MP (GND)",
+      "location": "via (80.67,81.08)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J11.MP",
+        "gap_mm": 0.155,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.95,74.27) PC_RX is 0.11 mm from pad U14.6 (NetU14_6)",
+      "location": "via (85.95,74.27)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U14.6",
+        "gap_mm": 0.11,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.74,87.27) PB2 is 0.16 mm from pad R1.2 (SDA)",
+      "location": "via (78.74,87.27)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R1.2",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.65,79.35) PB1 is 0.16 mm from pad TP6.1 (PORT_5V)",
+      "location": "via (85.65,79.35)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "TP6.1",
+        "gap_mm": 0.159,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (79.76,93.47) MIC_DOUT is 0.16 mm from pad R40.2 (NetD6_1)",
+      "location": "via (79.76,93.47)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R40.2",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (102.31,68.28) MIC_DOUT is 0.10 mm from pad J1.MP (GND)",
+      "location": "via (102.31,68.28)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.MP",
+        "gap_mm": 0.102,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (95.20,90.12) LCD_BL is 0.16 mm from pad U3.24 (AMP_DIN)",
+      "location": "via (95.20,90.12)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.24",
+        "gap_mm": 0.156,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (107.29,83.62) LCD_BL is 0.11 mm from pad R29.2 (LCD_BL_K)",
+      "location": "via (107.29,83.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R29.2",
+        "gap_mm": 0.11,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (108.71,83.62) LCD_BL is 0.19 mm from pad R30.2 (GND)",
+      "location": "via (108.71,83.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R30.2",
+        "gap_mm": 0.188,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (108.71,83.62) LCD_BL is 0.11 mm from pad R29.2 (LCD_BL_K)",
+      "location": "via (108.71,83.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R29.2",
+        "gap_mm": 0.112,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (108.71,83.62) LCD_BL is 0.20 mm from pad J5.9 (GND)",
+      "location": "via (108.71,83.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J5.9",
+        "gap_mm": 0.198,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (102.31,67.46) I2S_WS is 0.10 mm from pad J1.MP (GND)",
+      "location": "via (102.31,67.46)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J1.MP",
+        "gap_mm": 0.102,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.94,96.11) I2S_BCLK is 0.14 mm from pad U18.4 (BOOT)",
+      "location": "via (78.94,96.11)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U18.4",
+        "gap_mm": 0.144,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (79.76,97.54) I2S_BCLK is 0.11 mm from pad U18.5 (+3V3)",
+      "location": "via (79.76,97.54)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U18.5",
+        "gap_mm": 0.107,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.64,82.40) CC1 is 0.12 mm from pad U1.3 (USB_DN)",
+      "location": "via (78.64,82.40)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U1.3",
+        "gap_mm": 0.123,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.58,98.04) CAM_Y8 is 0.20 mm from pad R7.2 (BOOT)",
+      "location": "via (100.58,98.04)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R7.2",
+        "gap_mm": 0.197,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.58,98.04) CAM_Y8 is 0.14 mm from pad U3.32 (CAM_Y7)",
+      "location": "via (100.58,98.04)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.32",
+        "gap_mm": 0.144,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.58,103.12) CAM_Y2 is 0.14 mm from pad U3.36 (CAM_Y5)",
+      "location": "via (100.58,103.12)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.36",
+        "gap_mm": 0.144,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (105.87,99.06) CAM_XCLK_EN is 0.16 mm from pad X1.2 (GND)",
+      "location": "via (105.87,99.06)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "X1.2",
+        "gap_mm": 0.156,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (88.80,83.11) CAM_XCLK_EN is 0.20 mm from pad R9.2 (CAM_PWDN)",
+      "location": "via (88.80,83.11)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R9.2",
+        "gap_mm": 0.198,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (88.80,83.11) CAM_XCLK_EN is 0.20 mm from pad C16.1 (+3V3)",
+      "location": "via (88.80,83.11)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C16.1",
+        "gap_mm": 0.198,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.38,103.17) CAM_VSYNC is 0.11 mm from pad U3.5 (SCL)",
+      "location": "via (81.38,103.17)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.5",
+        "gap_mm": 0.112,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (82.80,84.23) CAM_PWDN is 0.13 mm from pad U4.12 (CAM_XCLK_EN)",
+      "location": "via (82.80,84.23)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.12",
+        "gap_mm": 0.127,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.58,100.58) CAM_PCLK is 0.14 mm from pad U3.34 (CAM_Y6)",
+      "location": "via (100.58,100.58)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.34",
+        "gap_mm": 0.144,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.38,101.85) CAM_HREF is 0.16 mm from pad U3.6 (CAM_VSYNC)",
+      "location": "via (81.38,101.85)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.6",
+        "gap_mm": 0.157,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (106.58,97.94) BOOT is 0.12 mm from pad U17.1 (NetSW2_2)",
+      "location": "via (106.58,97.94)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U17.1",
+        "gap_mm": 0.121,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (100.69,72.64) AMP_DIN is 0.13 mm from pad R5.1 (VIN_HEAD)",
+      "location": "via (100.69,72.64)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R5.1",
+        "gap_mm": 0.132,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (99.97,81.89) AMP_DIN is 0.15 mm from pad J4.MP (GND)",
+      "location": "via (99.97,81.89)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J4.MP",
+        "gap_mm": 0.151,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (91.50,90.17) +3V3 is 0.11 mm from pad U3.21 (SPI_MISO)",
+      "location": "via (91.50,90.17)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.21",
+        "gap_mm": 0.108,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.93,88.93) +3V3 is 0.15 mm from pad U8.D2 (no net)",
+      "location": "via (90.93,88.93)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U8.D2",
+        "gap_mm": 0.151,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.93,88.93) +3V3 is 0.15 mm from pad U8.B4 (SDA)",
+      "location": "via (90.93,88.93)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U8.B4",
+        "gap_mm": 0.151,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (94.12,90.15) +3V3 is 0.12 mm from pad U3.23 (LCD_BL)",
+      "location": "via (94.12,90.15)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.23",
+        "gap_mm": 0.12,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.25,98.03) +3V3 is 0.15 mm from pad U3.10 (SERVO_TX)",
+      "location": "via (81.25,98.03)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.10",
+        "gap_mm": 0.145,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.25,94.60) +3V3 is 0.13 mm from pad U3.12 (MIC_DOUT)",
+      "location": "via (81.25,94.60)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.12",
+        "gap_mm": 0.127,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.34,107.64) +3V3 is 0.15 mm from pad C7.2 (GND)",
+      "location": "via (81.34,107.64)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C7.2",
+        "gap_mm": 0.149,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.51,107.00) +3V3 is 0.13 mm from pad TP4.1 (ESP_EN)",
+      "location": "via (78.51,107.00)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "TP4.1",
+        "gap_mm": 0.132,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.74,87.66) +3V3 is 0.12 mm from pad C9.2 (GND)",
+      "location": "via (87.74,87.66)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C9.2",
+        "gap_mm": 0.116,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (78.51,104.00) +3V3 is 0.13 mm from pad TP5.1 (BOOT)",
+      "location": "via (78.51,104.00)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "TP5.1",
+        "gap_mm": 0.133,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (82.70,87.54) +3V3 is 0.19 mm from pad U4.7 (no net)",
+      "location": "via (82.70,87.54)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.7",
+        "gap_mm": 0.187,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (82.70,87.54) +3V3 is 0.13 mm from pad U4.6 (ALS_INT)",
+      "location": "via (82.70,87.54)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.6",
+        "gap_mm": 0.126,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (86.11,85.73) +3V3 is 0.12 mm from pad U4.22 (no net)",
+      "location": "via (86.11,85.73)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.22",
+        "gap_mm": 0.123,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (105.04,86.71) +3V3 is 0.15 mm from pad R11.2 (GND)",
+      "location": "via (105.04,86.71)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R11.2",
+        "gap_mm": 0.154,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (97.12,106.78) +3V3 is 0.12 mm from pad J3.1 (GND)",
+      "location": "via (97.12,106.78)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J3.1",
+        "gap_mm": 0.12,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (81.23,92.84) GND is 0.14 mm from pad U3.14 (USB_DP)",
+      "location": "via (81.23,92.84)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.14",
+        "gap_mm": 0.141,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (87.78,75.51) GND is 0.14 mm from pad R26.1 (PORTB_IO2)",
+      "location": "via (87.78,75.51)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R26.1",
+        "gap_mm": 0.136,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.45,86.26) GND is 0.18 mm from pad U4.22 (no net)",
+      "location": "via (85.45,86.26)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.22",
+        "gap_mm": 0.184,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.24,85.45) GND is 0.20 mm from pad J11.5 (TP_INT)",
+      "location": "via (85.24,85.45)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J11.5",
+        "gap_mm": 0.196,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (84.43,86.66) GND is 0.20 mm from pad R8.1 (+3V3)",
+      "location": "via (84.43,86.66)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R8.1",
+        "gap_mm": 0.197,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (83.62,86.87) GND is 0.18 mm from pad R8.2 (CAM_RESET)",
+      "location": "via (83.62,86.87)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R8.2",
+        "gap_mm": 0.175,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (83.62,86.87) GND is 0.18 mm from pad R8.1 (+3V3)",
+      "location": "via (83.62,86.87)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R8.1",
+        "gap_mm": 0.175,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (83.21,84.94) GND is 0.14 mm from pad J11.8 (no net)",
+      "location": "via (83.21,84.94)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J11.8",
+        "gap_mm": 0.14,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (83.21,84.94) GND is 0.18 mm from pad U4.11 (PWR_OFF_N)",
+      "location": "via (83.21,84.94)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U4.11",
+        "gap_mm": 0.184,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (76.53,67.58) GND is 0.12 mm from pad U15.4 (I2S_BCLK)",
+      "location": "via (76.53,67.58)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U15.4",
+        "gap_mm": 0.122,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (99.60,74.38) GND is 0.17 mm from pad U2.6 (PWR_EN)",
+      "location": "via (99.60,74.38)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U2.6",
+        "gap_mm": 0.173,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (99.60,75.62) GND is 0.17 mm from pad U2.10 (+3V3)",
+      "location": "via (99.60,75.62)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U2.10",
+        "gap_mm": 0.173,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (104.27,96.89) GND is 0.17 mm from pad R19.2 (CAM_XCLK)",
+      "location": "via (104.27,96.89)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R19.2",
+        "gap_mm": 0.174,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (79.85,105.50) GND is 0.16 mm from pad C8.1 (ESP_EN)",
+      "location": "via (79.85,105.50)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C8.1",
+        "gap_mm": 0.162,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (85.86,83.41) GND is 0.17 mm from pad J11.4 (SCL)",
+      "location": "via (85.86,83.41)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "J11.4",
+        "gap_mm": 0.169,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (88.60,87.72) GND is 0.13 mm from pad R10.1 (+3V3)",
+      "location": "via (88.60,87.72)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "R10.1",
+        "gap_mm": 0.129,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.35,92.13) GND is 0.15 mm from pad U7.2 (no net)",
+      "location": "via (90.35,92.13)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U7.2",
+        "gap_mm": 0.147,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.35,92.13) GND is 0.18 mm from pad U7.14 (SDA)",
+      "location": "via (90.35,92.13)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U7.14",
+        "gap_mm": 0.182,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (90.35,92.13) GND is 0.11 mm from pad U3.20 (SPI_SCLK)",
+      "location": "via (90.35,92.13)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.20",
+        "gap_mm": 0.106,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (86.36,97.65) GND is 0.12 mm from pad C14.1 (CAM_AVDD)",
+      "location": "via (86.36,97.65)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "C14.1",
+        "gap_mm": 0.119,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (83.34,90.82) GND is 0.10 mm from pad U3.15 (PORTB_IO1)",
+      "location": "via (83.34,90.82)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U3.15",
+        "gap_mm": 0.103,
+        "confidence": "deterministic"
+      }
+    },
+    {
+      "check": "VG-001",
+      "severity": "error",
+      "message": "via (91.78,93.56) GND is 0.11 mm from pad U7.8 (+3V3)",
+      "location": "via (91.78,93.56)",
+      "data": {
+        "rule": "VG-001",
+        "pad": "U7.8",
+        "gap_mm": 0.113,
+        "confidence": "deterministic"
+      }
+    }
+  ],
+  "limitations": [
+    "pads are axis-aligned rectangles from their size and rotation; rounded and custom shapes are approximated",
+    "pours/regions are not in the neutral board: plane necks, islands and return paths stay with pcb_layout_audit",
+    "via rating is a fixed value per via (via_rating_a) and assumes all vias of the net share the current",
+    "DC-*: the electrically relevant pin is the nearest one on the same rail; confirm by inspection"
+  ]
+}

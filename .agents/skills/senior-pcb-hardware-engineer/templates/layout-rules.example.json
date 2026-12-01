@@ -1,0 +1,27 @@
+{
+ "_doc": "Rules for scripts/check_layout_rules.py. Lengths in mm. See references/layout-rules.md. Every threshold taken from a datasheet goes in 'why' with the page.",
+ "copper_oz": 1,
+ "copper_inner_oz": 0.5,
+ "delta_t_c": 10,
+ "ambient_c": 25,
+ "board_thickness_mm": 1.6,
+ "plating_um": 20,
+ "power_nets": ["VIN", "V3V3", "V1V8"],
+ "power_paths": [
+  {"net": "VIN", "source": ["J1.1"], "loads": {"U1.5": 1.0}, "max_drop_mv": 50,
+   "connectors": {"J1": {"rating_a_per_pin": 2.0, "note": "datasheet, derated"}}},
+  {"net": "V3V3", "source": ["U2.1"], "loads": {"C2.1": 0.2}}
+ ],
+ "blocks": [
+  {"id": "BR-01", "kind": "near", "a": "C3", "b": "U2.5", "max_mm": 2, "why": "LDO output cap at the pin (datasheet layout section)"},
+  {"id": "BR-02", "kind": "apart", "a": "L1", "b": "U2", "min_mm": 3, "why": "keep the inductor field off the LDO"}
+ ],
+ "decoupling": {"warn_mm": 5, "crit_mm": 8, "orphan_mm": 10, "via_mm": 3},
+ "net_roles": {"noisy": ["SW1", "SW2"], "sensitive": ["FB"], "min_gap_mm": 0.5},
+ "detour": {"max_ratio": 3.0, "min_straight_mm": 2.0, "exclude": []},
+ "thermal_pads": {"min_area_mm2": 4.0, "mm2_per_via": 2.0, "pads": ["U1.11"]},
+ "via_pad_gap_mm": 0.2,
+ "keepouts": [
+  {"id": "J1-shell", "rect": [3.5, 12.5, 6.5, 22.0], "forbid": ["via"], "except_nets": ["GND"]}
+ ]
+}

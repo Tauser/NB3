@@ -1,0 +1,21 @@
+{
+ "board": "D:\\Projetos\\NoiseBot-v3\\hardware\\Altium\\nexo-cabeca-layout-novo\\nexo-cabeca-layout-novo-v2.PcbDoc",
+ "board_sha256": "698bbee6ef5abc239c1f33d02866d0214ba5cdcfab91336932fff5f0e2e091cc",
+ "dump_sha256": "b1a7d252cd709fc7e1588dedefd7aac728cbe2c57177b0871175a3076970bb10",
+ "unsaved": false,
+ "built": "2026-12-01T16:04:14",
+ "counts": {
+  "Board": 1,
+  "BoardOutline": 1,
+  "Arc": 34,
+  "Pad": 511,
+  "Via": 383,
+  "Track": 2549,
+  "Text": 334,
+  "Net": 81,
+  "Comp": 114,
+  "SignalLayerPolygon": 3,
+  "PolyRegion": 77,
+  "ComponentBody": 98
+ }
+}

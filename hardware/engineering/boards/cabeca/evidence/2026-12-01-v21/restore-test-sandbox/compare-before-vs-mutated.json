@@ -1,0 +1,286 @@
+{
+  "tool": "compare_board_state",
+  "inputs": {
+    "before": "C:\\Users\\Tauser\\AppData\\Local\\Temp\\claude\\0b7f7e79c4770fe8\\e3467d0f-f398-422e-b04d-e371a2ced4a9\\scratchpad\\restore-test\\a.json",
+    "after": "C:\\Users\\Tauser\\AppData\\Local\\Temp\\claude\\0b7f7e79c4770fe8\\e3467d0f-f398-422e-b04d-e371a2ced4a9\\scratchpad\\restore-test\\b-mutated.json"
+  },
+  "summary": {
+    "error": 16,
+    "warning": 1,
+    "info": 0
+  },
+  "metrics": {
+    "counts_before": {
+      "Board": 1,
+      "BoardOutline": 1,
+      "Comp": 11,
+      "ComponentBody": 10,
+      "Connection": 4,
+      "Net": 9,
+      "Pad": 36,
+      "PolyRegion": 9,
+      "Text": 32,
+      "Track": 169,
+      "Via": 6
+    },
+    "counts_after": {
+      "Board": 1,
+      "BoardOutline": 1,
+      "Comp": 11,
+      "ComponentBody": 10,
+      "Connection": 26,
+      "Net": 9,
+      "Pad": 36,
+      "PolyRegion": 9,
+      "SignalLayerPolygon": 1,
+      "Text": 32,
+      "Track": 144
+    },
+    "rules_compared": false,
+    "identical": false
+  },
+  "findings": [
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "Comp: 1 only before, 1 only after",
+      "location": "Comp",
+      "data": {
+        "only_before": [
+          "Comp C3 @ 1462.1mil,735mil"
+        ],
+        "only_after": [
+          "Comp C3 @ 1600mil,900mil"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "ComponentBody: 1 only before, 1 only after",
+      "location": "ComponentBody",
+      "data": {
+        "only_before": [
+          "ComponentBody   MECHANICAL1"
+        ],
+        "only_after": [
+          "ComponentBody   MECHANICAL1"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "warning",
+      "message": "Connection: 2 only before, 24 only after",
+      "location": "Connection",
+      "data": {
+        "only_before": [
+          "Connection  CONNECT",
+          "Connection  CONNECT"
+        ],
+        "only_after": [
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT",
+          "Connection  CONNECT"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "Pad: 2 only before, 2 only after",
+      "location": "Pad",
+      "data": {
+        "only_before": [
+          "Pad C3.1 @ 1462.1mil,704.4882mil",
+          "Pad C3.2 @ 1462.1mil,765.5118mil"
+        ],
+        "only_after": [
+          "Pad C3.1 @ 1600mil,869.4882mil",
+          "Pad C3.2 @ 1600mil,930.5118mil"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "SignalLayerPolygon: 0 only before, 1 only after",
+      "location": "SignalLayerPolygon",
+      "data": {
+        "only_before": [],
+        "only_after": [
+          "SignalLayerPolygon Bottom Layer-GND BOTTOM"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "Text: 3 only before, 3 only after",
+      "location": "Text",
+      "data": {
+        "only_before": [
+          "Text MECHANICAL13 @ 1462.1mil,735mil",
+          "Text TOPOVERLAY @ 1462.1mil,735mil",
+          "Text TOPOVERLAY @ 1462.1mil,735mil"
+        ],
+        "only_after": [
+          "Text MECHANICAL13 @ 1600mil,900mil",
+          "Text TOPOVERLAY @ 1600mil,900mil",
+          "Text TOPOVERLAY @ 1600mil,900mil"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "Track: 33 only before, 8 only after",
+      "location": "Track",
+      "data": {
+        "only_before": [
+          "Track BOTTOM 300mil,748.03mil -> 600mil,950mil",
+          "Track MECHANICAL13 1446.352mil,703.5039mil -> 1446.352mil,766.4961mil",
+          "Track MECHANICAL13 1446.352mil,703.5039mil -> 1477.848mil,703.5039mil",
+          "Track MECHANICAL13 1446.352mil,766.4961mil -> 1477.848mil,766.4961mil",
+          "Track MECHANICAL13 1477.848mil,703.5039mil -> 1477.848mil,766.4961mil",
+          "Track MECHANICAL15 1433.36mil,676.73mil -> 1433.36mil,793.27mil",
+          "Track MECHANICAL15 1433.36mil,676.73mil -> 1490.84mil,676.73mil",
+          "Track MECHANICAL15 1433.36mil,793.27mil -> 1490.84mil,793.27mil",
+          "Track MECHANICAL15 1490.84mil,676.73mil -> 1490.84mil,793.27mil",
+          "Track TOP 1050mil,450mil -> 1050mil,610.24mil",
+          "Track TOP 1102.36mil,553.15mil -> 1372.54mil,553.15mil",
+          "Track TOP 1299.21mil,553.15mil -> 1299.21mil,717.52mil",
+          "Track TOP 1299.21mil,778.5418mil -> 1299.21mil,830mil",
+          "Track TOP 1372.54mil,553.15mil -> 1372.54mil,627.95mil",
+          "Track TOP 1462.1035mil,627.9516mil -> 1462.1035mil,704.49mil",
+          "Track TOP 1462.1035mil,765.51mil -> 1462.1035mil,815mil",
+          "Track TOP 196.85mil,546.55mil -> 196.85mil,590.55mil",
+          "Track TOP 196.85mil,546.55mil -> 780mil,546.55mil",
+          "Track TOP 196.85mil,748.03mil -> 300mil,748.03mil",
+          "Track TOP 196.85mil,826.77mil -> 400mil,826.77mil",
+          "Track TOP 300mil,880mil -> 400mil,826.77mil",
+          "Track TOP 600mil,950mil -> 700mil,950mil",
+          "Track TOP 669.29mil,546.55mil -> 669.29mil,671.26mil",
+          "Track TOP 780mil,546.55mil -> 784.63mil,551.18mil",
+          "Track TOP 784.63mil,551.18mil -> 811.0219mil,551.18mil"
+        ],
+        "only_after": [
+          "Track MECHANICAL13 1584.252mil,868.5039mil -> 1584.252mil,931.4961mil",
+          "Track MECHANICAL13 1584.252mil,868.5039mil -> 1615.748mil,868.5039mil",
+          "Track MECHANICAL13 1584.252mil,931.4961mil -> 1615.748mil,931.4961mil",
+          "Track MECHANICAL13 1615.748mil,868.5039mil -> 1615.748mil,931.4961mil",
+          "Track MECHANICAL15 1571.26mil,841.73mil -> 1571.26mil,958.27mil",
+          "Track MECHANICAL15 1571.26mil,841.73mil -> 1628.74mil,841.73mil",
+          "Track MECHANICAL15 1571.26mil,958.27mil -> 1628.74mil,958.27mil",
+          "Track MECHANICAL15 1628.74mil,841.73mil -> 1628.74mil,958.27mil"
+        ]
+      }
+    },
+    {
+      "check": "state_differs",
+      "severity": "error",
+      "message": "Via: 6 only before, 0 only after",
+      "location": "Via",
+      "data": {
+        "only_before": [
+          "Via MULTILAYER @ 1299.21mil,830mil",
+          "Via MULTILAYER @ 1462.1035mil,815mil",
+          "Via MULTILAYER @ 300mil,748.03mil",
+          "Via MULTILAYER @ 433.07mil,690mil",
+          "Via MULTILAYER @ 600mil,950mil",
+          "Via MULTILAYER @ 866.14mil,590.55mil"
+        ],
+        "only_after": []
+      }
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "8 members before, 3 after, or a member changed",
+      "location": "FB",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "17 members before, 11 after, or a member changed",
+      "location": "GND",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "3 members before, 1 after, or a member changed",
+      "location": "SCL",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "6 members before, 1 after, or a member changed",
+      "location": "SDA",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "3 members before, 2 after, or a member changed",
+      "location": "SW1",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "3 members before, 2 after, or a member changed",
+      "location": "SW2",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "3 members before, 2 after, or a member changed",
+      "location": "V1V8",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "11 members before, 6 after, or a member changed",
+      "location": "V3V3",
+      "data": {}
+    },
+    {
+      "check": "net_members_differ",
+      "severity": "error",
+      "message": "12 members before, 7 after, or a member changed",
+      "location": "VIN",
+      "data": {}
+    }
+  ],
+  "limitations": [
+    "view/board-option record and session ids are ignored",
+    "stackup, net classes and project options are not in the dump",
+    "design rules NOT compared (no rules replies given)"
+  ]
+}

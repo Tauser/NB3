@@ -1,0 +1,21 @@
+{
+  "id": "four-layer-embedded",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.3,
+    "min_via_pad_mm": 0.6
+  },
+  "guidance": [
+    "Starting stackup Sig/GND/PWR/Sig with L2 an unbroken GND plane; L3 may carry GND plus power pours.",
+    "Use the fab's published 4-layer stackup for impedance (design_get_stackup).",
+    "Critical and fast signals on L1 over L2; L4 for the rest, routed orthogonal to L1.",
+    "Return vias next to every signal via that changes reference layer."
+  ]
+}

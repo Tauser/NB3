@@ -1,0 +1,22 @@
+{
+ "_doc": "DR5 audit rules for the head v2. Currents are planning assumptions (CALC, not measured): see the DR5 report.",
+ "copper_oz": 1,
+ "delta_t_c": 10,
+ "via_rating_a": 0.5,
+ "neck_max_mm": 1.0,
+ "power_nets": ["VIN_HEAD", "VSYS", "+3V3", "VBUS", "PORT_5V", "CAM_DVDD", "CAM_AVDD"],
+ "power_paths": [
+  {"net": "VIN_HEAD", "current_a": 1.0},
+  {"net": "VSYS", "current_a": 1.0},
+  {"net": "+3V3", "current_a": 0.8},
+  {"net": "PORT_5V", "current_a": 0.5},
+  {"net": "VBUS", "current_a": 0.5}
+ ],
+ "blocks": [],
+ "decoupling": {"warn_mm": 5, "crit_mm": 8, "orphan_mm": 10, "via_mm": 3},
+ "net_roles": {"noisy": [], "sensitive": ["USB_DP", "USB_DN", "RTC_OSCI", "RTC_OSCO"], "min_gap_mm": 0.3},
+ "detour": {"max_ratio": 3.0, "min_straight_mm": 2.0, "exclude": ["GND", "+3V3"]},
+ "thermal_pads": {"min_area_mm2": 4.0, "mm2_per_via": 2.0, "pads": ["U2.11", "U4.25", "U3.41"]},
+ "via_pad_gap_mm": 0.2,
+ "keepouts": []
+}

@@ -1,0 +1,86 @@
+{
+  "tool": "quality_score",
+  "inputs": {
+    "review": "review-input.json"
+  },
+  "summary": {
+    "error": 1,
+    "warning": 0,
+    "info": 0
+  },
+  "metrics": {
+    "score": 12.2,
+    "coverage": 0.245,
+    "result": "BLOCKED",
+    "domains": {
+      "electrical": {
+        "weight": 20,
+        "score_pct": 0.0,
+        "coverage": 0.0,
+        "note": "no criteria evaluated"
+      },
+      "power": {
+        "weight": 15,
+        "score_pct": 0.0,
+        "coverage": 0.0,
+        "note": "no criteria evaluated"
+      },
+      "si_emc": {
+        "weight": 15,
+        "score_pct": 0.0,
+        "coverage": 0.0,
+        "note": "no criteria evaluated"
+      },
+      "components": {
+        "weight": 10,
+        "score_pct": 0.0,
+        "coverage": 0.0,
+        "note": "no criteria evaluated"
+      },
+      "placement_routing": {
+        "weight": 10,
+        "score_pct": 60.0,
+        "coverage": 1.0
+      },
+      "dfm_dfa": {
+        "weight": 10,
+        "score_pct": 24.0,
+        "coverage": 0.6
+      },
+      "mechanical_thermal": {
+        "weight": 8,
+        "score_pct": 0.0,
+        "coverage": 0.0
+      },
+      "test_service": {
+        "weight": 7,
+        "score_pct": 30.0,
+        "coverage": 0.5
+      },
+      "silkscreen_identity": {
+        "weight": 5,
+        "score_pct": 33.3,
+        "coverage": 1.0
+      }
+    },
+    "open_issues_by_severity": {
+      "P0": 0,
+      "P1": 1,
+      "P2": 7,
+      "P3": 0,
+      "P4": 0
+    }
+  },
+  "findings": [
+    {
+      "check": "blocking_issue",
+      "severity": "error",
+      "message": "P1 open: R13 overlaps J5 courtyard",
+      "location": "DR5-01",
+      "data": {}
+    }
+  ],
+  "limitations": [
+    "the score summarises reviewer judgement; it does not replace the gate checklists"
+  ]
+}

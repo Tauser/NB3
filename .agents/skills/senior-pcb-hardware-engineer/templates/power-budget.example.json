@@ -1,0 +1,57 @@
+{
+  "sources": [
+    {
+      "id": "USB",
+      "voltage": 5.0,
+      "max_current": 3.0
+    }
+  ],
+  "rails": [
+    {
+      "id": "VSYS",
+      "from": "USB",
+      "type": "switch",
+      "efficiency": 1.0,
+      "voltage": 5.0,
+      "max_current": 3.0,
+      "note": "load switch, ~lossless"
+    },
+    {
+      "id": "3V3",
+      "from": "VSYS",
+      "type": "buck",
+      "efficiency": 0.88,
+      "voltage": 3.3,
+      "max_current": 2.0
+    },
+    {
+      "id": "1V8",
+      "from": "3V3",
+      "type": "ldo",
+      "iq": 0.0001,
+      "voltage": 1.8,
+      "max_current": 0.3
+    }
+  ],
+  "loads": [
+    {
+      "id": "MCU",
+      "rail": "3V3",
+      "avg": 0.12,
+      "peak": 0.5
+    },
+    {
+      "id": "CAM",
+      "rail": "1V8",
+      "avg": 0.05,
+      "peak": 0.08
+    },
+    {
+      "id": "SERVOS",
+      "rail": "VSYS",
+      "avg": 0.4,
+      "peak": 1.8,
+      "note": "stall of all actuators"
+    }
+  ]
+}

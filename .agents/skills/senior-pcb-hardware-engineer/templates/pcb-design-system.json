@@ -1,0 +1,77 @@
+{
+  "product": "<PRODUTO>",
+  "brand": "<MARCA>",
+  "board_code_format": "<PRODUTO>-<PLACA>-<NNN>",
+  "revision_format": "REV A",
+  "font": {
+    "type": "stroke",
+    "name": "default"
+  },
+  "text_levels": {
+    "1_identity": {
+      "height_mm": [
+        2.5,
+        4.0
+      ],
+      "stroke_mm": [
+        0.15,
+        0.2
+      ]
+    },
+    "2_board": {
+      "height_mm": [
+        1.5,
+        2.0
+      ],
+      "stroke_mm": 0.15
+    },
+    "3_revision": {
+      "height_mm": [
+        1.0,
+        1.5
+      ],
+      "stroke_mm": 0.15
+    },
+    "4_interfaces": {
+      "height_mm": [
+        1.0,
+        1.5
+      ],
+      "stroke_mm": 0.15
+    },
+    "5_designators": {
+      "height_mm": 1.0,
+      "stroke_mm": 0.15
+    },
+    "6_auxiliary": {
+      "height_mm": [
+        0.8,
+        1.2
+      ],
+      "stroke_mm": 0.15
+    }
+  },
+  "orientation": "0 or 90 degrees; read from bottom or right",
+  "pin1_marker": "dot",
+  "polarity_marker": "+",
+  "testpoint_label": "TP<n> <NET>",
+  "logo": {
+    "max_mm": [
+      10,
+      10
+    ],
+    "layer": "Top Overlay",
+    "keep_off": [
+      "antenna",
+      "connectors",
+      "test points"
+    ]
+  },
+  "render_colors": {
+    "mask": "green",
+    "silk": "white",
+    "finish": "ENIG"
+  },
+  "regulatory_marks": [],
+  "notes": "Fill per product; regulatory_marks only with documented evidence."
+}

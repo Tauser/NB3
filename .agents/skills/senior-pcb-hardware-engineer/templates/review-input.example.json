@@ -1,0 +1,36 @@
+{
+  "board": "<PLACA>",
+  "revision": "<REV>",
+  "date": "YYYY-MM-DD",
+  "criteria": [
+    {
+      "domain": "electrical",
+      "name": "ERC clean and schematic reviewed",
+      "score": 4,
+      "status": "verified",
+      "evidence": "INSP erc.html"
+    },
+    {
+      "domain": "power",
+      "name": "current path sized",
+      "score": 3,
+      "status": "verified",
+      "evidence": "CALC pi-review.md"
+    },
+    {
+      "domain": "si_emc",
+      "name": "interface requirements met",
+      "score": 0,
+      "status": "not_verified",
+      "evidence": "PEND"
+    }
+  ],
+  "issues": [
+    {
+      "id": "P-001",
+      "severity": "P2",
+      "title": "example",
+      "open": true
+    }
+  ]
+}

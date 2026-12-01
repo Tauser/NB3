@@ -1,0 +1,4 @@
+{"source": "example SOT-23 land pattern (test fixture)", "tolerance_mm": 0.05, "pad_count": 3, "pitch_mm": 0.95,
+ "pads": [{"number": "1", "x": -0.95, "y": 1.1, "w": 0.6, "h": 1.0},
+          {"number": "2", "x": 0.95, "y": 1.1, "w": 0.6, "h": 1.0},
+          {"number": "3", "x": 0.0, "y": -1.1, "w": 0.6, "h": 1.2}]}

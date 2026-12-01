@@ -1,0 +1,7 @@
+{"_doc": "PLACEHOLDER currents to exercise the tool on the real board; replace with the power budget.",
+ "copper_oz": 1, "copper_inner_oz": 0.5, "delta_t_c": 10, "board_thickness_mm": 1.6, "plating_um": 20,
+ "power_paths": [
+  {"net": "+3V3", "source": ["U2.1"], "max_drop_mv": 50,
+   "loads": {"U3.2": 0.6, "Q2.2": 0.3, "U5.1": 0.15, "U6.1": 0.15, "J3.2": 0.1, "J4.8": 0.05, "U9.8": 0.01, "U4.21": 0.01}},
+  {"net": "VIN_HEAD", "source": ["U2.5"], "loads": {"U17.3": 0.01}, "connectors": {}}
+ ]}

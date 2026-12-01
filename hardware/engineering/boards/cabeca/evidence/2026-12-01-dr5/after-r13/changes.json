@@ -1,0 +1,31 @@
+{
+ "finding": "DR5-01",
+ "checkpoint": "20261201-120604-868354",
+ "backup": "../backup/nexo-cabeca-layout-novo-v2.PcbDoc.bak (sha256 eee16ce0...)",
+ "removed": [
+  "SD_CS TopLayer tracks (mil) 4464,3180-4464,3192; 4296,3360-4464,3192; 4212,3360-4296,3360; 4192,3340-4212,3360; 4192,3340-4192,3340.48",
+  "+3V3 TopLayer track 4192,3275.52-4197.69,3296.77",
+  "+3V3 via 4197.69,3296.77 (0.25/0.15)"
+ ],
+ "moved": "R13 TopLayer (106.48, 84.02) mm rot 90 -> BottomLayer (114.30, 89.00) mm rot 90 (pcb_flip_component + pcb_move_components)",
+ "added": [
+  "SD_CS BottomLayer track 4500,3536.42-4464,3536.42 mil (0.15 mm) to the existing SD_CS vertical at x 113.39 mm",
+  "+3V3 BottomLayer track 4500,3471.46-4500,3437 mil (0.15 mm)",
+  "+3V3 via 4500,3437 mil (114.30, 87.30 mm), 0.25/0.15, tented both sides",
+  "GND via 4197.69,3296.77 mil (106.62, 83.74 mm), 0.25/0.15, tented: keeps the return via of the LCD_BL via at (107.29, 83.62)"
+ ],
+ "repour": "GND_INTERNO, GND_BOTTOM (35 pieces before/after), PWR_3V3_INTERNO",
+ "measured": {
+  "drc": "0 -> 0 (pass_unapproved_rules); Clearance_Planos_Internos now evaluated, 0",
+  "placement_overlaps": "1 -> 0",
+  "pad_entry_high": "60 -> 59",
+  "sharper_than_45": "191 -> 189",
+  "return_via_exceptions": "169 -> 169",
+  "rotation_blocked_by_courtyard": "27 -> 28 (suggestion list, not a defect)",
+  "connectivity_sha256": "dc4e5e3e... unchanged (453 pins)"
+ },
+ "intermediate_regressions_fixed": [
+  "return via of LCD_BL lost (169->170): restored with a stitching via",
+  "+3V3 stitching via alone = NetAntennae (DRC 0->1): replaced by a GND via tied to GND_BOTTOM"
+ ]
+}

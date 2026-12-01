@@ -1,0 +1,19 @@
+{
+  "id": "power-electronics",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.3,
+    "min_space_mm": 0.3,
+    "copper_to_edge_routed_mm": 0.8
+  },
+  "guidance": [
+    "Size every element of the current path (track/pour, vias, connector, return) from the power budget; 2 oz outer copper when currents justify it.",
+    "Creepage/clearance for voltages above SELV come from the applicable safety standard of the product - not from this profile; mark PENDING until consulted.",
+    "Hot loops per the converter datasheet layout example; thermal vias under exposed pads; Kelvin sense for shunts and feedback."
+  ]
+}

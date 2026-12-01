@@ -1,0 +1,46 @@
+{
+  "id": "industrial-default",
+  "kind": "fabricator",
+  "name": "Conventional fab (no specific vendor)",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "No vendor limits. Targets chosen to sit at or above the floors published by JLCPCB and PCBWay (consulted 2026-12-01) with margin, so a board built to them is likely buildable at common conventional fabs. Replace with a vendor profile before release."
+  },
+  "fab_limits": {
+    "default": {
+      "min_track_mm": null,
+      "min_space_mm": null,
+      "min_via_drill_mm": null,
+      "min_via_pad_mm": null,
+      "min_pth_drill_mm": null,
+      "min_npth_drill_mm": null,
+      "min_annular_ring_mm": null,
+      "hole_to_hole_mm": null,
+      "copper_to_edge_routed_mm": null,
+      "copper_to_edge_vcut_mm": null,
+      "min_mask_dam_mm": null,
+      "min_silk_line_mm": null,
+      "min_silk_height_mm": null
+    }
+  },
+  "design_targets": {
+    "min_track_mm": 0.20,
+    "min_space_mm": 0.20,
+    "min_via_drill_mm": 0.30,
+    "min_via_pad_mm": 0.65,
+    "min_pth_drill_mm": 0.35,
+    "min_npth_drill_mm": 1.0,
+    "min_annular_ring_mm": 0.20,
+    "hole_to_hole_mm": 0.40,
+    "copper_to_edge_routed_mm": 0.50,
+    "copper_to_edge_vcut_mm": 0.60,
+    "min_mask_dam_mm": 0.10,
+    "min_silk_line_mm": 0.15,
+    "min_silk_height_mm": 1.0
+  },
+  "preferred": {"thickness_mm": 1.6, "copper_outer_oz": 1, "finish": "ENIG"},
+  "exceptions_policy": "None until a vendor is chosen.",
+  "assembly": {},
+  "special_tech": {"policy": "no microvias, blind/buried or via-in-pad without a vendor profile"}
+}

@@ -1,0 +1,54 @@
+{
+  "id": "eurocircuits",
+  "kind": "fabricator",
+  "name": "Eurocircuits (pattern/drill classes)",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [
+      {"url": "https://www.eurocircuits.com/pcb-design-guidelines-classification/", "accessed": "2026-12-01", "note": "rules read from text; class value table is an image that was not read - numeric limits left null"}
+    ]
+  },
+  "fab_limits": {
+    "default": {
+      "min_track_mm": null,
+      "min_space_mm": null,
+      "min_via_drill_mm": null,
+      "min_via_pad_mm": null,
+      "min_pth_drill_mm": null,
+      "min_npth_drill_mm": null,
+      "min_annular_ring_mm": null,
+      "hole_to_hole_mm": null,
+      "copper_to_edge_routed_mm": null,
+      "copper_to_edge_vcut_mm": null,
+      "min_mask_dam_mm": null,
+      "min_silk_line_mm": null,
+      "min_silk_height_mm": null
+    },
+    "notes": [
+      "Pattern class is set by the smallest of OTT/OTP/OPP/OTW/OAR (outer) and ITT/ITP/IPP/ITW/IAR (inner); limits depend on copper thickness",
+      "Inner pad isolation IPI = IAR + 0.075 mm, minimum 0.200 mm",
+      "Drill class is based on TOOLSIZE (production drill), not finished size",
+      "Connected NPTH: minimum annular ring 0.30 mm recommended",
+      "Fill the numeric limits from the classification table (image EC-classification-ENGLISH-5-2024-V3) before using this profile for DRC"
+    ]
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.30,
+    "min_via_pad_mm": 0.60,
+    "min_pth_drill_mm": 0.30,
+    "min_npth_drill_mm": 0.80,
+    "min_annular_ring_mm": 0.20,
+    "hole_to_hole_mm": 0.30,
+    "copper_to_edge_routed_mm": 0.40,
+    "copper_to_edge_vcut_mm": 0.50,
+    "min_mask_dam_mm": 0.10,
+    "min_silk_line_mm": 0.15,
+    "min_silk_height_mm": 1.0
+  },
+  "preferred": {"note": "choose the pattern/drill class that matches design_targets; record the class in the fabrication notes"},
+  "exceptions_policy": "Not usable for exceptions until fab_limits are filled from the official table.",
+  "assembly": {"notes": ["Eurocircuits assembly rules not verified"]},
+  "special_tech": {}
+}

@@ -1,0 +1,78 @@
+{
+  "id": "jlcpcb",
+  "kind": "fabricator",
+  "name": "JLCPCB (standard FR-4)",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [
+      {"url": "https://jlcpcb.com/capabilities/pcb-capabilities", "accessed": "2026-12-01", "note": "full spec tables read; FAQ on the same page states 0.4-3.2 mm standard thickness vs 0.4-4.5 mm in the table"}
+    ]
+  },
+  "fab_limits": {
+    "default": {
+      "min_track_mm": 0.10,
+      "min_space_mm": 0.10,
+      "min_via_drill_mm": 0.15,
+      "min_via_pad_mm": 0.25,
+      "min_pth_drill_mm": 0.15,
+      "min_npth_drill_mm": 0.50,
+      "min_annular_ring_mm": 0.18,
+      "hole_to_hole_mm": 0.20,
+      "copper_to_edge_routed_mm": 0.20,
+      "copper_to_edge_vcut_mm": 0.40,
+      "min_mask_dam_mm": 0.10,
+      "min_silk_line_mm": 0.15,
+      "min_silk_height_mm": 1.0
+    },
+    "multilayer": {
+      "min_track_mm": 0.09,
+      "min_space_mm": 0.09,
+      "min_annular_ring_mm": 0.15
+    },
+    "notes": [
+      "2 oz outer: track/space 0.16 mm (2L), 0.15 mm (multilayer)",
+      "mask dam 0.13 mm for black/white mask, 0.20 mm for 2 oz any color",
+      "0.10 mm drill / 0.20 mm pad conditional (ENIG/OSP, thickness <= 1 mm)",
+      "pad hole-to-hole 0.45 mm; PTH to track 0.28 mm (0.35 recommended)",
+      "silkscreen width:height 1:6; pad-to-silk 0.15 mm",
+      "impedance tolerance +/-10% standard, +/-5% on request",
+      "min SMD pad 0.25 x 0.25 mm; BGA pad min 0.20 mm (0.20-0.25 needs ENIG)"
+    ]
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.30,
+    "min_via_pad_mm": 0.60,
+    "min_pth_drill_mm": 0.30,
+    "min_npth_drill_mm": 0.80,
+    "min_annular_ring_mm": 0.20,
+    "hole_to_hole_mm": 0.30,
+    "copper_to_edge_routed_mm": 0.40,
+    "copper_to_edge_vcut_mm": 0.50,
+    "min_mask_dam_mm": 0.10,
+    "min_silk_line_mm": 0.15,
+    "min_silk_height_mm": 1.0
+  },
+  "preferred": {
+    "thickness_mm": 1.6,
+    "copper_outer_oz": 1,
+    "copper_inner_oz": 0.5,
+    "finish": "ENIG for fine-pitch/QFN/BGA, HASL lead-free otherwise",
+    "mask_color": "green (smallest mask dam)",
+    "via_drill_mm": 0.30,
+    "via_pad_mm": 0.60
+  },
+  "exceptions_policy": "Values between fab_limits and design_targets allowed only locally (BGA/QFN fanout, FPC connector escape) with a registered exception listing location, value and reason.",
+  "assembly": {
+    "service": "JLCPCB SMT assembly",
+    "export_tool": "proj_export_jlc_assembly (BOM + CPL)",
+    "notes": ["Basic vs extended parts affect cost; LCSC part numbers in BOM", "check rotation offsets in CPL against the assembly preview", "minimum board size for assembly: not verified"]
+  },
+  "special_tech": {
+    "via_in_pad": "epoxy or copper-paste filled & capped, 0.15-0.55 mm (default for 6+ layers)",
+    "impedance_control": "4+ layers; tolerance +/-10% (5% on request)",
+    "castellated_holes_min_mm": 0.5,
+    "standard_4l_stackup": "use design_list_stackups / design_get_stackup (eda-agent ships 36 JLCPCB stackups) or the JLCPCB impedance calculator; name not listed on the capabilities page"
+  }
+}

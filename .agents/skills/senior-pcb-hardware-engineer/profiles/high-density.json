@@ -1,0 +1,22 @@
+{
+  "id": "high-density",
+  "kind": "design-class",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [],
+    "note": "internal targets and practice; not vendor limits"
+  },
+  "design_targets": {
+    "min_track_mm": 0.125,
+    "min_space_mm": 0.125,
+    "min_via_drill_mm": 0.2,
+    "min_via_pad_mm": 0.45,
+    "min_annular_ring_mm": 0.125,
+    "hole_to_hole_mm": 0.25
+  },
+  "guidance": [
+    "Only when area forces it; register the decision.",
+    "Via-in-pad, microvias and blind/buried vias are special technology: confirm capability and cost in the fab profile first.",
+    "Prefer ENIG finish for fine pitch."
+  ]
+}

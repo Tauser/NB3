@@ -1,0 +1,8 @@
+Designator,Mid X,Mid Y,Layer,Rotation
+R1,10mm,10mm,T,0
+R2,12mm,10mm,T,90
+C1,20mm,20mm,T,0
+C2,20mm,20mm,T,0
+U1,30mm,15mm,T,45
+J1,0.5mm,15mm,T,0
+C3,49.5mm,5mm,T,0

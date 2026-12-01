@@ -1,0 +1,10 @@
+"Report","Bill of Materials"
+"Project","demo.PrjPcb"
+
+"Comment","Description","Designator","Footprint","Quantity","Manufacturer 1","Manufacturer Part Number 1","Lifecycle"
+"10k","Resistor","R1, R2","R0603","2","Yageo","RC0603FR-0710KL","Active"
+"100nF","Capacitor","C1-C3","C0402","3","Murata","GRM155R71C104KA88D","Active"
+"ESP32-S3","SoC","U1","QFN56","1","Espressif","ESP32-S3","NRND"
+"LED","LED","D1","LED0603","2","","",""
+"DNP","Test cap","C9","C0603","1","","",""
+"10k","Resistor","R2","R0603","1","Yageo","RC0603FR-0710KL","Active"

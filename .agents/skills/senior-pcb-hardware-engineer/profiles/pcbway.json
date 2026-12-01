@@ -1,0 +1,68 @@
+{
+  "id": "pcbway",
+  "kind": "fabricator",
+  "name": "PCBWay (standard PCB)",
+  "verified": {
+    "date": "2026-12-01",
+    "sources": [
+      {"url": "https://www.pcbway.com/capabilities.html", "accessed": "2026-12-01", "note": "Standard PCB and Advanced PCB tables read; advanced table is stricter and lists different max sizes"}
+    ]
+  },
+  "fab_limits": {
+    "default": {
+      "min_track_mm": 0.10,
+      "min_space_mm": 0.10,
+      "min_via_drill_mm": 0.15,
+      "min_via_pad_mm": null,
+      "min_pth_drill_mm": 0.15,
+      "min_npth_drill_mm": null,
+      "min_annular_ring_mm": 0.15,
+      "hole_to_hole_mm": 0.28,
+      "copper_to_edge_routed_mm": 0.25,
+      "copper_to_edge_vcut_mm": null,
+      "min_mask_dam_mm": 0.10,
+      "min_silk_line_mm": 0.15,
+      "min_silk_height_mm": 0.8
+    },
+    "notes": [
+      "Advanced table 'normal' outer 1 oz track/space 5/6 mil (0.127/0.152 mm); 0.5 oz 4/5 mil; 2 oz 7/8 mil",
+      "Advanced table hole-to-hole: component holes 0.41 mm, vias <=0.45 mm 0.28 mm",
+      "Advanced table NC drill 0.20-6.5 mm (0.2 mm max thickness 1.6 mm), aspect ratio <= 8",
+      "mask bridge green: 4 mil (<2 oz), 5 mil (>=2 oz)",
+      "impedance tolerance +/-10%, +/-5 ohm for <=50 ohm",
+      "silkscreen width:height 1:5; outline tolerance +/-0.2 mm (CNC), +/-0.5 mm (V-score)",
+      "min_via_pad, NPTH minimum and V-cut copper clearance not found on the page"
+    ]
+  },
+  "design_targets": {
+    "min_track_mm": 0.15,
+    "min_space_mm": 0.15,
+    "min_via_drill_mm": 0.30,
+    "min_via_pad_mm": 0.60,
+    "min_pth_drill_mm": 0.30,
+    "min_npth_drill_mm": 0.80,
+    "min_annular_ring_mm": 0.20,
+    "hole_to_hole_mm": 0.41,
+    "copper_to_edge_routed_mm": 0.40,
+    "copper_to_edge_vcut_mm": 0.50,
+    "min_mask_dam_mm": 0.10,
+    "min_silk_line_mm": 0.15,
+    "min_silk_height_mm": 1.0
+  },
+  "preferred": {
+    "thickness_mm": 1.6,
+    "copper_outer_oz": 1,
+    "finish": "ENIG for fine-pitch, HASL lead-free otherwise",
+    "mask_color": "green"
+  },
+  "exceptions_policy": "Local only, registered; use the Advanced table 'normal' values as the practical floor for 1 oz outer layers.",
+  "assembly": {
+    "service": "PCBWay assembly",
+    "notes": ["confirm BOM/CPL format with the assembler at order time"]
+  },
+  "special_tech": {
+    "plugged_vias": "0.20-0.40 mm (70% fill), 0.40-0.70 mm (100% fill)",
+    "castellated_holes_min_mm": 0.5,
+    "impedance_control": "available, +/-10%"
+  }
+}

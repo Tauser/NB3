@@ -1,0 +1,67 @@
+{
+  "board": "<PLACA>",
+  "revision": "<REV>",
+  "date": "YYYY-MM-DD",
+  "profile": "jlcpcb",
+  "layers": 4,
+  "artifacts": [
+    {
+      "role": "gerber",
+      "path": "gerber/",
+      "required": true
+    },
+    {
+      "role": "drill",
+      "path": "drill/",
+      "required": true
+    },
+    {
+      "role": "bom",
+      "path": "bom.csv",
+      "required": true
+    },
+    {
+      "role": "pnp",
+      "path": "pnp.csv",
+      "required": true
+    },
+    {
+      "role": "fab_notes",
+      "path": "fab-notes.md",
+      "required": true
+    },
+    {
+      "role": "stackup",
+      "path": "stackup.csv",
+      "required": true
+    },
+    {
+      "role": "step",
+      "path": "board.step",
+      "required": false
+    },
+    {
+      "role": "drc_report",
+      "path": "drc.html",
+      "required": true
+    },
+    {
+      "role": "erc_report",
+      "path": "erc.html",
+      "required": true
+    },
+    {
+      "role": "assembly_drawing",
+      "path": "assembly.pdf",
+      "required": false
+    },
+    {
+      "role": "bring_up",
+      "path": "bring-up.md",
+      "required": true
+    }
+  ],
+  "dnp": [],
+  "open_issues": [],
+  "approvals": []
+}
